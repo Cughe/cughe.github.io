@@ -248,7 +248,7 @@
         <!-- 已登录：私信 -->
         <div class="auth-box hidden" id="boxView">
             <div class="dm-search">
-                <input id="dmSearch" type="text" placeholder="搜索昵称或邮箱…" autocomplete="off">
+                <input id="dmSearch" type="text" placeholder="搜索昵称 / 邮箱 / UID…" autocomplete="off">
                 <button type="button" id="dmSearchClear" class="dm-search-clear">清除</button>
             </div>
             <div class="dm-panel">
@@ -315,8 +315,12 @@
                 list = data || [];
             } else {
                 // 回退：只查 profiles 的昵称（未执行 supabase-search.sql 时）
-                let query = sb.from("profiles").select("id, nickname, avatar_url").neq("id", currentUser.id);
-                if (q) query = query.ilike("nickname", "%" + q + "%");
+                let query = sb.from("profiles").select("id, uid, nickname, avatar_url").neq("id", currentUser.id);
+                if (q) {
+                    // 纯数字按 uid 精确匹配，否则按昵称模糊
+                    if (/^\d+$/.test(q)) query = query.eq("uid", Number(q));
+                    else query = query.ilike("nickname", "%" + q + "%");
+                }
                 const res = await query.order("nickname", { ascending: true }).limit(50);
                 list = res.data || [];
                 err = res.error;
@@ -340,7 +344,7 @@
                     : initial;
                 div.innerHTML = '<span class="avatar" style="width:32px;height:32px;font-size:13px;margin:0;flex:0 0 32px">' + avatar + '</span>' +
                     '<span class="dm-user-info">' +
-                    '<span class="dm-user-name">' + dmName(p).replace(/</g, "&lt;") + '</span>' +
+                    '<span class="dm-user-name">' + dmName(p).replace(/</g, "&lt;") + (p.uid != null ? ' <span style="color:#8fa39c;font-size:11px">#' + p.uid + '</span>' : '') + '</span>' +
                     (p.email ? '<span class="dm-user-email">' + p.email.replace(/</g, "&lt;") + '</span>' : '') +
                     '</span>';
                 div.addEventListener("click", () => dmOpenChat({ id: p.id, nickname: p.nickname, email: p.email }));
