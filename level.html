@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>成长中心 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* ========== 本地字体（仅 class="qttf" 使用） ========== */
+        @font-face {
+            font-family: "iasans";
+            src: url("ia-11152edit.ttf") format("truetype");
+            font-display: swap;
+        }
+
+        :root {
+            --bg: #f5f9f7;
+            --card: #ffffff;
+            --border: #e4efea;
+            --text: #3b4a45;
+            --text-strong: #24352f;
+            --text-sub: #8fa39c;
+            --accent: #46b39a;
+            --accent-deep: #2e8a76;
+            --accent-soft: #eaf6f2;
+            --gold: #d9a441;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text);
+        }
+
+        .qttf { font-family: "iasans", "Microsoft YaHei", "PingFang SC", sans-serif; }
+        ::selection { background: rgba(70, 179, 154, 0.18); }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 780px;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 6px;
+            color: var(--text-strong);
+            margin: 26px 0 22px;
+        }
+        header::before {
+            content: "";
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+        .account-btn {
+            margin-left: auto;
+            font-size: 13px;
+            font-weight: 400;
+            letter-spacing: 0;
+            color: #ffffff;
+            background: var(--accent);
+            text-decoration: none;
+            padding: 6px 16px;
+            border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+
+        main {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
+            padding: 40px 44px 44px;
+            width: 100%;
+            max-width: 780px;
+            margin-bottom: 24px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            color: var(--accent-deep);
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 22px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+
+        .doc-title {
+            font-size: 30px;
+            color: var(--text-strong);
+            font-weight: 700;
+            line-height: 1.4;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .doc-subtitle {
+            font-size: 15px;
+            color: var(--text-sub);
+            line-height: 1.7;
+            text-align: center;
+            margin-bottom: 26px;
+        }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 28px; }
+
+        /* ========== 身份卡 ========== */
+        .identity {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: linear-gradient(135deg, var(--accent-soft), #f7fbf9);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px 24px;
+            margin-bottom: 22px;
+        }
+        .level-badge {
+            flex: 0 0 72px;
+            width: 72px; height: 72px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            box-shadow: 0 6px 16px rgba(70, 179, 154, 0.28);
+        }
+        .level-badge .lv-num { font-size: 30px; font-weight: 700; line-height: 1; }
+        .level-badge .lv-label { font-size: 10px; letter-spacing: 1px; margin-top: 3px; opacity: .9; }
+        .identity-info { flex: 1; min-width: 0; }
+        .identity-name { font-size: 18px; font-weight: 700; color: var(--text-strong); margin-bottom: 4px; }
+        .identity-title { font-size: 13px; color: var(--gold); font-weight: 600; margin-bottom: 10px; }
+        .identity-title .sys { color: var(--text-sub); font-weight: 400; }
+        .progress-track {
+            height: 8px; border-radius: 999px; background: #e3ede8; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; width: 0; border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+            transition: width 0.5s ease;
+        }
+        .progress-text { font-size: 11px; color: var(--text-sub); margin-top: 6px; }
+
+        /* ========== 通用卡片 ========== */
+        .panel {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px 24px;
+            margin-bottom: 20px;
+        }
+        .panel-title {
+            font-size: 16px; font-weight: 700; color: var(--text-strong);
+            margin-bottom: 14px; padding-left: 11px; border-left: 3px solid var(--accent);
+        }
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .stat-line { font-size: 14px; color: var(--text); line-height: 1.9; }
+        .stat-line b { color: var(--text-strong); }
+        .muted { font-size: 12.5px; color: var(--text-sub); }
+
+        .btn-primary {
+            font-size: 14px; font-family: inherit; color: #fff; background: var(--accent);
+            border: none; border-radius: 999px; padding: 10px 24px; cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-deep); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-ghost {
+            font-size: 13px; font-family: inherit; color: var(--accent-deep);
+            background: transparent; border: 1px solid var(--accent); border-radius: 999px;
+            padding: 8px 18px; cursor: pointer; transition: all 0.25s ease;
+        }
+        .btn-ghost:hover { background: var(--accent-soft); }
+
+        .field { margin-bottom: 12px; }
+        .field label { display: block; font-size: 13px; color: var(--text); margin-bottom: 6px; }
+        .field input {
+            width: 100%; padding: 10px 14px; font-size: 14px; font-family: inherit;
+            color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+            outline: none; background: var(--bg); transition: border-color 0.25s ease;
+        }
+        .field input:focus { border-color: var(--accent); background: #fff; }
+        .msg { font-size: 13px; margin-top: 8px; min-height: 18px; }
+        .msg.success { color: var(--accent-deep); }
+        .msg.error { color: #c0605a; }
+
+        /* ========== 审核列表 ========== */
+        .req-item {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            padding: 12px 0; border-bottom: 1px dashed var(--border);
+        }
+        .req-item:last-child { border-bottom: none; }
+        .req-name { font-size: 14px; color: var(--text-strong); min-width: 90px; }
+        .req-title { font-size: 14px; color: var(--gold); font-weight: 600; flex: 1; }
+        .req-time { font-size: 11px; color: var(--text-sub); }
+        .req-actions { display: flex; gap: 8px; }
+        .mini-ok, .mini-no {
+            font-size: 12px; font-family: inherit; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+            border: none; transition: all 0.2s ease;
+        }
+        .mini-ok { background: var(--accent); color: #fff; }
+        .mini-ok:hover { background: var(--accent-deep); }
+        .mini-no { background: #f4f7f6; color: #c0605a; border: 1px solid var(--border); }
+        .mini-no:hover { background: #fbe9e7; }
+
+        .empty { text-align: center; color: var(--text-sub); font-size: 13px; padding: 18px 0; }
+        .hidden { display: none !important; }
+        .toast {
+            position: fixed; left: 50%; bottom: 36px;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--text-strong); color: #fff; font-size: 14px;
+            padding: 10px 20px; border-radius: 999px; opacity: 0; pointer-events: none;
+            transition: all 0.3s ease; z-index: 99;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+
+        @media (max-width: 600px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 18px; border-radius: 14px; }
+            .doc-title { font-size: 25px; }
+            .identity { padding: 18px; gap: 14px; }
+            .level-badge { flex-basis: 60px; width: 60px; height: 60px; }
+            .level-badge .lv-num { font-size: 25px; }
+            .panel { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <span>Q 的网站</span>
+        <a id="accountBtn" class="account-btn" href="login.html">登录</a>
+    </header>
+
+    <main>
+        <a href="/" class="back-btn">← 返回首页</a>
+        <h1 class="doc-title"><span class="qttf">成长中心</span></h1>
+        <p class="doc-subtitle">签到积攒积分 · 每翻倍升一级 · 自定义你的称号</p>
+        <div class="divider"></div>
+
+        <!-- 未登录 -->
+        <div class="empty" id="guestView">
+            请先 <a href="login.html" style="color:var(--accent-deep);text-decoration:none;font-weight:600">登录</a> 后使用成长中心
+        </div>
+
+        <div id="userView" class="hidden">
+            <!-- 身份卡 -->
+            <div class="identity">
+                <div class="level-badge">
+                    <span class="lv-num qttf" id="lvNum">1</span>
+                    <span class="lv-label">LV</span>
+                </div>
+                <div class="identity-info">
+                    <div class="identity-name" id="whoName">用户</div>
+                    <div class="identity-title" id="titleLine"><span class="sys">称号：</span><span id="curTitle">初出茅庐</span></div>
+                    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+                    <div class="progress-text" id="progressText">积分 100 · 距离下一级还需 100</div>
+                </div>
+            </div>
+
+            <!-- 签到 -->
+            <div class="panel">
+                <div class="panel-title">每日签到</div>
+                <div class="stat-line">
+                    当前积分 <b id="ptsVal">100</b> · 连续签到 <b id="streakVal">0</b> 天
+                </div>
+                <div class="muted" id="signHint">今日可得 20 积分（连续第 1 天）</div>
+                <div class="row" style="margin-top:14px">
+                    <button type="button" class="btn-primary" id="signBtn">立即签到</button>
+                    <span class="muted">等级只升不降，积分永不扣除</span>
+                </div>
+            </div>
+
+            <!-- 称号 -->
+            <div class="panel">
+                <div class="panel-title">我的称号</div>
+                <div class="muted" style="margin-bottom:14px">
+                    系统根据等级授予默认称号，你也可以自定义；申请后需管理员审核，每 3 天可申请或修改一次。
+                </div>
+                <div class="field">
+                    <label for="titleInput">自定义称号（1-16 字）</label>
+                    <input id="titleInput" type="text" maxlength="16" placeholder="输入你想要的称号">
+                </div>
+                <div class="row">
+                    <button type="button" class="btn-primary" id="applyBtn">申请称号</button>
+                    <span class="muted" id="cooldownText"></span>
+                </div>
+                <div class="msg" id="titleMsg"></div>
+            </div>
+
+            <!-- 管理员审核 -->
+            <div class="panel hidden" id="adminPanel">
+                <div class="panel-title">称号审核（管理员）</div>
+                <div id="reqList"><div class="empty">加载中…</div></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const ADMIN_EMAILS = ["cyq142857@outlook.com"];
+
+        const accountBtn = document.getElementById("accountBtn");
+        const guestView = document.getElementById("guestView");
+        const userView = document.getElementById("userView");
+        const lvNum = document.getElementById("lvNum");
+        const whoName = document.getElementById("whoName");
+        const curTitle = document.getElementById("curTitle");
+        const progressFill = document.getElementById("progressFill");
+        const progressText = document.getElementById("progressText");
+        const ptsVal = document.getElementById("ptsVal");
+        const streakVal = document.getElementById("streakVal");
+        const signHint = document.getElementById("signHint");
+        const signBtn = document.getElementById("signBtn");
+        const titleInput = document.getElementById("titleInput");
+        const applyBtn = document.getElementById("applyBtn");
+        const cooldownText = document.getElementById("cooldownText");
+        const titleMsg = document.getElementById("titleMsg");
+        const adminPanel = document.getElementById("adminPanel");
+        const reqList = document.getElementById("reqList");
+        const toastEl = document.getElementById("toast");
+
+        let sb = null;
+        let me = null;
+        let myProfile = null;
+        if (window.supabase) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const LEVEL_TITLES = ["初出茅庐", "小有所成", "渐入佳境", "炉火纯青", "出类拔萃", "登峰造极", "超凡入圣", "一代宗师", "传说"];
+
+        function toast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add("show");
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+        }
+        function setTitleMsg(text, type) {
+            titleMsg.textContent = text || "";
+            titleMsg.className = "msg" + (type ? " " + type : "");
+        }
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        // 等级 = floor(log2(points/100)) + 1，初始 100 分为 1 级
+        function levelOf(points) {
+            const p = Math.max(Number(points) || 100, 100);
+            return Math.floor(Math.log(p / 100) / Math.LN2) + 1;
+        }
+        function levelBase(level) { return 100 * Math.pow(2, level - 1); }
+        function sysTitle(level) { return LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)]; }
+
+        // 渲染身份卡
+        function renderProfile() {
+            const pts = myProfile ? (myProfile.points || 100) : 100;
+            const streak = myProfile ? (myProfile.streak || 0) : 0;
+            const level = levelOf(pts);
+            const base = levelBase(level);
+            const next = levelBase(level + 1);
+            const pct = Math.max(0, Math.min(100, (pts - base) / (next - base) * 100));
+
+            lvNum.textContent = level;
+            ptsVal.textContent = pts;
+            streakVal.textContent = streak;
+            whoName.textContent = (myProfile && myProfile.nickname) ||
+                (me && me.email ? me.email.split("@")[0] : "用户");
+            curTitle.textContent = (myProfile && myProfile.title) || sysTitle(level);
+            progressFill.style.width = pct + "%";
+            progressText.textContent = "积分 " + pts + " · 距离 " + (level + 1) + " 级还需 " + (next - pts);
+
+            // 今日可得：连续第 (streak+1) 天 = 20*(streak+1)
+            const todayStr = new Date().toLocaleDateString("sv-SE");
+            const checked = myProfile && myProfile.last_checkin === todayStr;
+            if (checked) {
+                signBtn.disabled = true;
+                signBtn.textContent = "今日已签到";
+                signHint.textContent = "明天继续签到可得 " + (20 * (streak + 1)) + " 积分";
+            } else {
+                signBtn.disabled = false;
+                signBtn.textContent = "立即签到";
+                signHint.textContent = "今日可得 " + (20 * (streak + 1)) + " 积分（连续第 " + (streak + 1) + " 天）";
+            }
+        }
+
+        // 读取我的资料
+        async function loadMyProfile() {
+            if (!sb || !me) return;
+            const { data } = await sb
+                .from("profiles")
+                .select("nickname, points, streak, last_checkin, title")
+                .eq("id", me.id)
+                .maybeSingle();
+            myProfile = data || { points: 100, streak: 0, title: null, last_checkin: null };
+            renderProfile();
+        }
+
+        // 签到
+        signBtn.addEventListener("click", async () => {
+            if (!sb || !me) return;
+            signBtn.disabled = true;
+            const { data, error } = await sb.rpc("check_in");
+            if (error) {
+                toast("签到失败：" + error.message);
+                signBtn.disabled = false;
+                return;
+            }
+            const r = Array.isArray(data) ? data[0] : data;
+            if (r && r.checked_today) {
+                toast("今天已经签到过了");
+            } else {
+                toast("签到成功，获得 " + (r ? r.gained : 0) + " 积分");
+            }
+            await loadMyProfile();
+        });
+
+        // 检查称号冷却
+        async function checkCooldown() {
+            if (!sb || !me) return;
+            const { data } = await sb
+                .from("title_requests")
+                .select("created_at")
+                .eq("user_id", me.id)
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            if (!data) {
+                applyBtn.disabled = false;
+                cooldownText.textContent = "";
+                return;
+            }
+            const next = new Date(data.created_at).getTime() + 3 * 24 * 60 * 60 * 1000;
+            const now = Date.now();
+            if (now < next) {
+                applyBtn.disabled = true;
+                const days = Math.ceil((next - now) / (24 * 60 * 60 * 1000));
+                cooldownText.textContent = "冷却中，约 " + days + " 天后可再次申请";
+            } else {
+                applyBtn.disabled = false;
+                cooldownText.textContent = "";
+            }
+        }
+
+        // 申请称号
+        applyBtn.addEventListener("click", async () => {
+            if (!sb || !me) return;
+            const t = titleInput.value.trim();
+            setTitleMsg("");
+            const { data, error } = await sb.rpc("request_title", { p_title: t });
+            if (error) { setTitleMsg("申请失败：" + error.message, "error"); return; }
+            const r = Array.isArray(data) ? data[0] : data;
+            if (r && r.ok) {
+                setTitleMsg(r.message || "申请已提交", "success");
+                titleInput.value = "";
+                toast("已提交，等待审核");
+            } else {
+                setTitleMsg((r && r.message) || "申请失败", "error");
+            }
+            await checkCooldown();
+        });
+
+        // 管理员审核列表
+        async function loadRequests() {
+            const isAdmin = me && me.email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(me.email.toLowerCase());
+            if (!isAdmin) return;
+            adminPanel.classList.remove("hidden");
+            const { data, error } = await sb
+                .from("title_requests")
+                .select("id, user_id, title, status, created_at")
+                .eq("status", "pending")
+                .order("created_at", { ascending: false });
+            if (error) {
+                reqList.innerHTML = '<div class="empty">加载失败：' + error.message + '</div>';
+                return;
+            }
+            if (!data || !data.length) {
+                reqList.innerHTML = '<div class="empty">暂无待审核申请</div>';
+                return;
+            }
+            // 批量取昵称
+            const ids = [...new Set(data.map(x => x.user_id))];
+            const { data: profiles } = await sb.from("profiles").select("id, nickname").in("id", ids);
+            const nameMap = {};
+            (profiles || []).forEach(p => { nameMap[p.id] = p.nickname; });
+
+            reqList.innerHTML = "";
+            data.forEach(req => {
+                const item = document.createElement("div");
+                item.className = "req-item";
+                const time = (req.created_at || "").slice(5, 16).replace("T", " ");
+                item.innerHTML =
+                    '<span class="req-name">' + esc(nameMap[req.user_id] || "用户") + '</span>' +
+                    '<span class="req-title">“' + esc(req.title) + '”</span>' +
+                    '<span class="req-time">' + esc(time) + '</span>' +
+                    '<span class="req-actions">' +
+                        '<button type="button" class="mini-ok" data-id="' + esc(req.id) + '" data-ok="1">通过</button>' +
+                        '<button type="button" class="mini-no" data-id="' + esc(req.id) + '" data-ok="0">拒绝</button>' +
+                    '</span>';
+                reqList.appendChild(item);
+            });
+            reqList.querySelectorAll("[data-id]").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    const id = btn.getAttribute("data-id");
+                    const ok = btn.getAttribute("data-ok") === "1";
+                    const { error } = await sb.rpc("approve_title", { p_id: id, p_approve: ok });
+                    if (error) { toast("操作失败：" + error.message); return; }
+                    toast(ok ? "已通过" : "已拒绝");
+                    await loadRequests();
+                    await loadMyProfile();
+                });
+            });
+        }
+
+        (async function init() {
+            if (!sb) { guestView.classList.remove("hidden"); return; }
+            const { data } = await sb.auth.getSession();
+            const user = data.session && data.session.user;
+            if (!user) {
+                guestView.classList.remove("hidden");
+                accountBtn.textContent = "登录";
+                return;
+            }
+            me = user;
+            guestView.classList.add("hidden");
+            userView.classList.remove("hidden");
+            accountBtn.textContent = user.email ? user.email.split("@")[0] : "主页";
+            await loadMyProfile();
+            await checkCooldown();
+            await loadRequests();
+        })();
+
+        // 自动传递 islogin=true 到站内链接
+        (function appendLoginParamToAllLink() {
+            const params = new URLSearchParams(location.search);
+            if (params.get("islogin") !== "true") return;
+            document.querySelectorAll("a").forEach(a => {
+                const href = a.getAttribute("href");
+                if (!href || href.startsWith("http")) return;
+                a.href = href + (href.includes("?") ? "&" : "?") + "islogin=true";
+            });
+        })();
+    </script>
+</body>
+</html>
