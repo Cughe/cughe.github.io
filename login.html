@@ -347,6 +347,52 @@
             background: var(--accent-soft);
         }
 
+        /* ========== UID 行 ========== */
+        .uid-row {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            margin-top: 10px; font-size: 13px; color: var(--text-sub);
+        }
+        .uid-row .uid-val { font-family: Consolas, monospace; color: var(--accent-deep); font-weight: 600; letter-spacing: .5px; }
+        .copy-btn {
+            font-size: 11px; font-family: inherit; color: var(--accent-deep);
+            background: var(--accent-soft); border: 1px solid var(--border);
+            border-radius: 999px; padding: 3px 10px; cursor: pointer; transition: all 0.2s ease;
+        }
+        .copy-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        /* ========== 访客资料卡（通过 uid 查看） ========== */
+        .public-card { text-align: center; }
+        .public-card .avatar {
+            width: 88px; height: 88px; font-size: 36px; margin: 0 auto 16px;
+        }
+        .public-name { font-size: 21px; font-weight: 700; color: var(--text-strong); margin-bottom: 6px; }
+        .public-bio { font-size: 14px; color: var(--text); line-height: 1.7; margin-bottom: 18px; }
+        .public-badges {
+            display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;
+        }
+        .badge-lv {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 14px; color: #fff; background: var(--accent);
+            padding: 6px 14px; border-radius: 999px; font-weight: 600;
+        }
+        .badge-lv b { font-family: Consolas, monospace; font-size: 16px; }
+        .badge-title {
+            font-size: 14px; color: var(--gold, #d9a441); font-weight: 600;
+            background: #fbf6ea; border: 1px solid #f0e2c4;
+            padding: 6px 14px; border-radius: 999px;
+        }
+        .public-stats {
+            display: flex; justify-content: center; gap: 28px;
+            padding: 16px 0; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border);
+            margin-bottom: 18px;
+        }
+        .stat-item { display: flex; flex-direction: column; gap: 3px; }
+        .stat-item .n { font-size: 19px; font-weight: 700; color: var(--text-strong); }
+        .stat-item .l { font-size: 12px; color: var(--text-sub); }
+        .public-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .public-actions .btn-secondary { width: auto; flex: 1 1 160px; margin-top: 0; }
+        .not-found { text-align: center; color: var(--text-sub); font-size: 14px; padding: 30px 0; }
+
         /* ========== 私信图标按钮（头部右上角） ========== */
         .dm-icon-btn {
             position: relative;
@@ -475,6 +521,11 @@
                 <div class="avatar" id="avatar">Q</div>
                 <p class="user-email" id="userEmail"></p>
                 <p class="user-id" id="userId"></p>
+                <div class="uid-row" id="myUidRow">
+                    UID：<span class="uid-val" id="myUid">—</span>
+                    <button type="button" class="copy-btn" id="copyUidBtn">复制 UID</button>
+                    <button type="button" class="copy-btn" id="copyLinkBtn">复制主页链接</button>
+                </div>
             </div>
 
             <div class="profile-form">
@@ -482,6 +533,29 @@
                 <a href="level.html" class="btn-secondary">成长中心</a>
                 <button type="button" id="logoutBtn" class="btn-secondary">退出登录</button>
             </div>
+        </div>
+
+        <!-- 访客：通过 ?uid= 查看他人公开资料 -->
+        <div class="auth-box hidden" id="publicView">
+            <div class="public-card">
+                <div class="avatar public-avatar" id="pubAvatar">Q</div>
+                <div class="public-name" id="pubName">用户</div>
+                <div class="public-badges">
+                    <span class="badge-lv">LV <b id="pubLevel">1</b></span>
+                    <span class="badge-title" id="pubTitle">初出茅庐</span>
+                </div>
+                <div class="public-bio" id="pubBio"></div>
+                <div class="public-stats">
+                    <div class="stat-item"><span class="n" id="pubPoints">100</span><span class="l">积分</span></div>
+                    <div class="stat-item"><span class="n" id="pubUid">10001</span><span class="l">UID</span></div>
+                    <div class="stat-item"><span class="n" id="pubStreak">0</span><span class="l">连续签到</span></div>
+                </div>
+                <div class="public-actions">
+                    <a href="message.html" class="btn-secondary" id="pubDmBtn">发私信</a>
+                    <a href="login.html" class="btn-secondary">返回个人中心</a>
+                </div>
+            </div>
+            <div class="not-found hidden" id="pubNotFound">没有找到该 UID 对应的用户</div>
         </div>
     </main>
 
@@ -518,9 +592,38 @@
         const avatarEl = document.getElementById("avatar");
         const docTitleEl = document.getElementById("docTitle");
         const docSubtitleEl = document.getElementById("docSubtitle");
+        const myUidEl = document.getElementById("myUid");
+        const copyUidBtn = document.getElementById("copyUidBtn");
+        const copyLinkBtn = document.getElementById("copyLinkBtn");
+        const publicView = document.getElementById("publicView");
 
         let mode = "login";
         let currentUser = null;
+        let myUidValue = null;
+
+        const LEVEL_TITLES = ["初出茅庐", "小有所成", "渐入佳境", "炉火纯青", "出类拔萃", "登峰造极", "超凡入圣", "一代宗师", "传说"];
+        function levelOf(points) {
+            const p = Math.max(Number(points) || 100, 100);
+            return Math.floor(Math.log(p / 100) / Math.LN2) + 1;
+        }
+        function sysTitle(level) { return LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)]; }
+
+        // 复制文本（带降级），成功后按钮短暂显示“已复制”
+        async function copyText(text, btn) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement("textarea");
+                ta.value = text; document.body.appendChild(ta); ta.select();
+                try { document.execCommand("copy"); } catch (err) {}
+                document.body.removeChild(ta);
+            }
+            if (btn) {
+                const old = btn.textContent;
+                btn.textContent = "已复制";
+                setTimeout(() => { btn.textContent = old; }, 1500);
+            }
+        }
 
         // ========== 私信未读红点（面板已移到 message.html） ==========
         const dmEntry = document.getElementById("dmEntry");
@@ -560,10 +663,12 @@
             if (!sb || !user) return;
             const { data } = await sb
                 .from("profiles")
-                .select("nickname, avatar_url, bio")
+                .select("nickname, avatar_url, bio, uid")
                 .eq("id", user.id)
                 .maybeSingle();
             if (data) {
+                myUidValue = data.uid;
+                myUidEl.textContent = data.uid != null ? String(data.uid) : "—";
                 updateAvatar(data.avatar_url, data.nickname, user.email);
                 const parts = [];
                 if (data.nickname) parts.push(data.nickname);
@@ -593,6 +698,70 @@
         function setMsg(text, type) {
             msgEl.textContent = text || "";
             msgEl.className = "msg" + (type ? " " + type : "");
+        }
+
+        // ========== 复制 UID / 主页链接 ==========
+        copyUidBtn.addEventListener("click", () => {
+            if (myUidValue != null) copyText(String(myUidValue), copyUidBtn);
+        });
+        copyLinkBtn.addEventListener("click", () => {
+            if (myUidValue != null) {
+                copyText(location.origin + location.pathname + "?uid=" + myUidValue, copyLinkBtn);
+            }
+        });
+
+        // ========== 访客资料卡：?uid=数字 ==========
+        function showPublicCard() {
+            authView.classList.add("hidden");
+            userView.classList.add("hidden");
+            publicView.classList.remove("hidden");
+            docTitleEl.textContent = "用户主页";
+            docSubtitleEl.textContent = "公开资料";
+            dmEntry.classList.add("hidden");
+        }
+
+        async function loadPublicProfile(uid) {
+            showPublicCard();
+            if (!sb) return;
+            const card = publicView.querySelector(".public-card");
+            const notFound = document.getElementById("pubNotFound");
+            const { data } = await sb
+                .from("profiles")
+                .select("id, uid, nickname, avatar_url, bio, points, streak, title")
+                .eq("uid", Number(uid))
+                .maybeSingle();
+            if (!data) {
+                card.classList.add("hidden");
+                notFound.classList.remove("hidden");
+                return;
+            }
+            card.classList.remove("hidden");
+            notFound.classList.add("hidden");
+
+            const level = levelOf(data.points);
+            const name = data.nickname || ("用户 " + data.uid);
+            document.getElementById("pubName").textContent = name;
+            document.getElementById("pubBio").textContent = data.bio || "这个人还没有填写个性签名";
+            document.getElementById("pubLevel").textContent = level;
+            document.getElementById("pubTitle").textContent = data.title || sysTitle(level);
+            document.getElementById("pubPoints").textContent = data.points != null ? data.points : 100;
+            document.getElementById("pubUid").textContent = data.uid;
+            document.getElementById("pubStreak").textContent = data.streak || 0;
+            // 头像
+            const avatar = document.getElementById("pubAvatar");
+            avatar.innerHTML = "";
+            if (data.avatar_url) {
+                const img = document.createElement("img");
+                img.src = data.avatar_url;
+                img.alt = "头像";
+                img.onerror = () => { avatar.textContent = name.charAt(0).toUpperCase(); };
+                avatar.appendChild(img);
+            } else {
+                avatar.textContent = name.charAt(0).toUpperCase();
+            }
+            // 发私信按钮带上 to 参数（对方 uuid）
+            document.getElementById("pubDmBtn").href = "message.html?to=" + data.id;
+            docSubtitleEl.textContent = name + " 的主页";
         }
 
         // 切换 登录 / 注册
@@ -694,8 +863,11 @@
             renderUser(null);
         });
 
-        // 初始化登录状态
-        if (sb) {
+        // 初始化：带 ?uid= 时展示访客资料卡，否则按登录状态渲染
+        const urlUid = new URLSearchParams(location.search).get("uid");
+        if (urlUid != null && urlUid !== "") {
+            loadPublicProfile(urlUid);
+        } else if (sb) {
             sb.auth.getSession().then(({ data }) => renderUser(data.session?.user || null));
             sb.auth.onAuthStateChange((_event, session) => renderUser(session?.user || null));
         } else {
