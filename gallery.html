@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>图片库 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* ========== 本地字体（仅 class="qttf" 使用） ========== */
+        @font-face {
+            font-family: "iasans";
+            src: url("ia-11152edit.ttf") format("truetype");
+            font-display: swap;
+        }
+
+        :root {
+            --bg: #f5f9f7;
+            --card: #ffffff;
+            --border: #e4efea;
+            --text: #3b4a45;
+            --text-strong: #24352f;
+            --text-sub: #8fa39c;
+            --accent: #46b39a;
+            --accent-deep: #2e8a76;
+            --accent-soft: #eaf6f2;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text);
+        }
+
+        .qttf { font-family: "iasans", "Microsoft YaHei", "PingFang SC", sans-serif; }
+        ::selection { background: rgba(70, 179, 154, 0.18); }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 900px;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 6px;
+            color: var(--text-strong);
+            margin: 26px 0 22px;
+        }
+        header::before {
+            content: "";
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+        .account-btn {
+            margin-left: auto;
+            font-size: 13px;
+            font-weight: 400;
+            letter-spacing: 0;
+            color: #ffffff;
+            background: var(--accent);
+            text-decoration: none;
+            padding: 6px 16px;
+            border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+
+        main {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
+            padding: 40px 44px 44px;
+            width: 100%;
+            max-width: 900px;
+            margin-bottom: 24px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            color: var(--accent-deep);
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 22px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+
+        .doc-title {
+            font-size: 30px;
+            color: var(--text-strong);
+            font-weight: 700;
+            line-height: 1.4;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .doc-subtitle {
+            font-size: 15px;
+            color: var(--text-sub);
+            line-height: 1.7;
+            text-align: center;
+            margin-bottom: 26px;
+        }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 28px; }
+
+        /* ========== 上传区 ========== */
+        .upload-box {
+            border: 1px dashed var(--accent);
+            background: var(--accent-soft);
+            border-radius: 14px;
+            padding: 22px;
+            text-align: center;
+            margin-bottom: 26px;
+        }
+        .upload-box.limit { border-color: var(--border); background: #fafcfb; }
+        .upload-quota { font-size: 13px; color: var(--accent-deep); margin-bottom: 12px; }
+        .upload-quota.full { color: var(--text-sub); }
+        .upload-input { display: none; }
+        .upload-label {
+            display: inline-block;
+            cursor: pointer;
+            font-size: 14px;
+            color: #fff;
+            background: var(--accent);
+            padding: 9px 22px;
+            border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .upload-label:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        .upload-box.limit .upload-label { display: none; }
+        .upload-hint { font-size: 12px; color: var(--text-sub); margin-top: 10px; }
+        .guest-hint {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-sub);
+            margin-bottom: 26px;
+        }
+        .guest-hint a { color: var(--accent-deep); text-decoration: none; font-weight: 600; }
+        .toast {
+            position: fixed;
+            left: 50%; bottom: 36px;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--text-strong);
+            color: #fff;
+            font-size: 14px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 99;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ========== 图片网格 ========== */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(60, 110, 95, 0.12); }
+        .card-img-wrap {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #f0f4f2;
+            overflow: hidden;
+        }
+        .card-img-wrap img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .card-meta {
+            padding: 10px 12px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .card-author {
+            font-size: 12.5px;
+            color: var(--text);
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .card-time { font-size: 11px; color: var(--text-sub); flex: 0 0 auto; }
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            padding: 4px 12px 12px;
+        }
+        .mini-btn {
+            flex: 1;
+            font-size: 12px;
+            font-family: inherit;
+            padding: 7px 0;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent-deep);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mini-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .mini-btn.danger { background: #fff; color: #c0605a; }
+        .mini-btn.danger:hover { background: #d96b64; color: #fff; border-color: #d96b64; }
+
+        .empty {
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 14px;
+            padding: 60px 0;
+        }
+        .hidden { display: none !important; }
+
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+
+        @media (max-width: 600px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 18px; border-radius: 14px; }
+            .doc-title { font-size: 25px; }
+            .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <span>Q 的网站</span>
+        <a id="accountBtn" class="account-btn" href="login.html">登录</a>
+    </header>
+
+    <main>
+        <a href="/" class="back-btn">← 返回首页</a>
+        <h1 class="doc-title"><span class="qttf">图片库</span></h1>
+        <p class="doc-subtitle">每人最多上传 3 张 · 复制直链即可分享</p>
+        <div class="divider"></div>
+
+        <!-- 未登录：仍可浏览，但需登录才能上传 -->
+        <div class="guest-hint" id="guestHint">
+            浏览图片无需登录，<a href="login.html">登录</a>后可上传（每人最多 3 张）
+        </div>
+
+        <!-- 已登录：上传区 -->
+        <div class="upload-box hidden" id="uploadBox">
+            <div class="upload-quota" id="uploadQuota">已上传 0 / 3 张</div>
+            <label class="upload-label" for="fileInput">＋ 选择图片上传</label>
+            <input class="upload-input" id="fileInput" type="file" accept="image/*">
+            <div class="upload-hint">支持 jpg / png / gif / webp 等图片，单张不超过 10 MB</div>
+        </div>
+
+        <!-- 图片网格 -->
+        <div class="grid" id="grid"></div>
+        <div class="empty hidden" id="empty">还没有图片，来上传第一张吧</div>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const BUCKET = "gallery";
+        const MAX_PER_USER = 3;
+        const MAX_BYTES = 10 * 1024 * 1024;
+
+        const accountBtn = document.getElementById("accountBtn");
+        const guestHint = document.getElementById("guestHint");
+        const uploadBox = document.getElementById("uploadBox");
+        const uploadQuota = document.getElementById("uploadQuota");
+        const fileInput = document.getElementById("fileInput");
+        const grid = document.getElementById("grid");
+        const emptyEl = document.getElementById("empty");
+        const toastEl = document.getElementById("toast");
+
+        let sb = null;
+        let currentUser = null;
+        if (window.supabase) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function toast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add("show");
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+        }
+
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        // 加载全部图片（所有人可读）
+        async function loadImages() {
+            if (!sb) return;
+            const { data, error } = await sb
+                .from("gallery")
+                .select("id, user_id, nickname, image_url, storage_path, created_at")
+                .order("created_at", { ascending: false });
+            if (error) {
+                emptyEl.textContent = "图片加载失败：" + error.message;
+                emptyEl.classList.remove("hidden");
+                return;
+            }
+            grid.innerHTML = "";
+            if (!data || !data.length) {
+                emptyEl.classList.remove("hidden");
+                return;
+            }
+            emptyEl.classList.add("hidden");
+            data.forEach(item => {
+                const mine = currentUser && item.user_id === currentUser.id;
+                const card = document.createElement("div");
+                card.className = "card";
+                const author = item.nickname || "匿名";
+                const time = (item.created_at || "").slice(5, 16).replace("T", " ");
+                card.innerHTML =
+                    '<div class="card-img-wrap"><img src="' + esc(item.image_url) + '" alt="图片" loading="lazy" ' +
+                        'onerror="this.parentElement.innerHTML=\'<div style=&quot;padding:40px 10px;text-align:center;color:#8fa39c;font-size:12px&quot;>图片加载失败</div>\'"></div>' +
+                    '<div class="card-meta">' +
+                        '<span class="card-author">' + esc(author) + '</span>' +
+                        '<span class="card-time">' + esc(time) + '</span>' +
+                    '</div>' +
+                    '<div class="card-actions">' +
+                        '<button type="button" class="mini-btn" data-copy="' + esc(item.image_url) + '">复制链接</button>' +
+                        (mine ? '<button type="button" class="mini-btn danger" data-del="' + esc(item.id) + '" data-path="' + esc(item.storage_path) + '">删除</button>' : '') +
+                    '</div>';
+                grid.appendChild(card);
+            });
+
+            // 复制直链
+            grid.querySelectorAll("[data-copy]").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    const url = btn.getAttribute("data-copy");
+                    try {
+                        await navigator.clipboard.writeText(url);
+                        toast("链接已复制，可直接分享");
+                    } catch (e) {
+                        // 降级：老浏览器 / 非 https 环境
+                        const ta = document.createElement("textarea");
+                        ta.value = url; document.body.appendChild(ta);
+                        ta.select();
+                        try { document.execCommand("copy"); toast("链接已复制"); }
+                        catch (err) { toast("复制失败，请手动复制"); }
+                        document.body.removeChild(ta);
+                    }
+                });
+            });
+
+            // 删除（本人）
+            grid.querySelectorAll("[data-del]").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    if (!confirm("确定删除这张图片？")) return;
+                    const id = btn.getAttribute("data-del");
+                    const path = btn.getAttribute("data-path");
+                    btn.disabled = true;
+                    await sb.from("gallery").delete().eq("id", id).eq("user_id", currentUser.id);
+                    await sb.storage.from(BUCKET).remove([path]);
+                    toast("已删除");
+                    await loadImages();
+                    await refreshQuota();
+                });
+            });
+        }
+
+        // 刷新当前用户已用额度
+        async function refreshQuota() {
+            if (!sb || !currentUser) return;
+            const { count, error } = await sb
+                .from("gallery")
+                .select("id", { count: "exact", head: true })
+                .eq("user_id", currentUser.id);
+            if (error) return;
+            const used = count || 0;
+            uploadQuota.textContent = "已上传 " + used + " / " + MAX_PER_USER + " 张";
+            if (used >= MAX_PER_USER) {
+                uploadBox.classList.add("limit");
+                uploadQuota.classList.add("full");
+                uploadQuota.textContent += "（已满，删除后可再传）";
+            } else {
+                uploadBox.classList.remove("limit");
+                uploadQuota.classList.remove("full");
+            }
+        }
+
+        // 上传图片
+        async function uploadImage(file) {
+            if (!sb || !currentUser) { toast("请先登录"); return; }
+            if (!file.type.startsWith("image/")) { toast("只能上传图片文件"); return; }
+            if (file.size > MAX_BYTES) { toast("图片不能超过 10 MB"); return; }
+
+            const { count } = await sb
+                .from("gallery")
+                .select("id", { count: "exact", head: true })
+                .eq("user_id", currentUser.id);
+            if ((count || 0) >= MAX_PER_USER) { toast("最多上传 3 张，请先删除"); await refreshQuota(); return; }
+
+            // 读取昵称
+            const { data: profile } = await sb
+                .from("profiles")
+                .select("nickname")
+                .eq("id", currentUser.id)
+                .maybeSingle();
+            const nickname = (profile && profile.nickname) ||
+                (currentUser.email ? currentUser.email.split("@")[0] : "匿名");
+
+            const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+            const path = currentUser.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+
+            const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, {
+                contentType: file.type,
+                upsert: false
+            });
+            if (upErr) { toast("上传失败：" + upErr.message); return; }
+
+            const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+            const { error: dbErr } = await sb.from("gallery").insert({
+                user_id: currentUser.id,
+                nickname: nickname,
+                image_url: url,
+                storage_path: path
+            });
+            if (dbErr) {
+                // 数据库写入失败（如超过 3 张的 trigger 拦截）→ 回滚删掉刚传的文件
+                await sb.storage.from(BUCKET).remove([path]);
+                toast(dbErr.message || "保存失败");
+            } else {
+                toast("上传成功");
+            }
+            await loadImages();
+            await refreshQuota();
+        }
+
+        fileInput.addEventListener("change", () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (file) uploadImage(file);
+            fileInput.value = "";
+        });
+
+        (async function init() {
+            await loadImages(); // 图库对所有人可见，先加载
+            if (!sb) {
+                guestHint.classList.remove("hidden");
+                return;
+            }
+            const { data } = await sb.auth.getSession();
+            const user = data.session && data.session.user;
+            if (!user) {
+                guestHint.classList.remove("hidden");
+                accountBtn.textContent = "登录";
+                return;
+            }
+            currentUser = user;
+            guestHint.classList.add("hidden");
+            uploadBox.classList.remove("hidden");
+            accountBtn.textContent = user.email ? user.email.split("@")[0] : "主页";
+            await refreshQuota();
+            await loadImages(); // 登录后重绘，显示本人删除按钮
+        })();
+
+        // 自动传递 islogin=true 到站内链接
+        (function appendLoginParamToAllLink() {
+            const urlParams = new URLSearchParams(location.search);
+            if (urlParams.get("islogin") !== "true") return;
+            document.querySelectorAll("a").forEach(a => {
+                const href = a.getAttribute("href");
+                if (!href || href.startsWith("http")) return;
+                a.href = href + (href.includes("?") ? "&" : "?") + "islogin=true";
+            });
+        })();
+    </script>
+</body>
+</html>
