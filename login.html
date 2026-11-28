@@ -366,7 +366,8 @@
             width: 88px; height: 88px; font-size: 36px; margin: 0 auto 16px;
         }
         .public-name { font-size: 21px; font-weight: 700; color: var(--text-strong); margin-bottom: 6px; }
-        .public-bio { font-size: 14px; color: var(--text); line-height: 1.7; margin-bottom: 18px; }
+        .public-bio { font-size: 14px; color: var(--text); line-height: 1.7; margin-bottom: 8px; }
+        .public-joined { font-size: 12px; color: var(--text-sub); margin-bottom: 18px; }
         .public-badges {
             display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;
         }
@@ -531,6 +532,7 @@
             <div class="profile-form">
                 <a href="profile.html" class="btn-secondary">修改资料</a>
                 <a href="level.html" class="btn-secondary">成长中心</a>
+                <a href="users.html" class="btn-secondary">用户目录 / 排行榜</a>
                 <button type="button" id="logoutBtn" class="btn-secondary">退出登录</button>
             </div>
         </div>
@@ -545,6 +547,7 @@
                     <span class="badge-title" id="pubTitle">初出茅庐</span>
                 </div>
                 <div class="public-bio" id="pubBio"></div>
+                <div class="public-joined" id="pubJoined"></div>
                 <div class="public-stats">
                     <div class="stat-item"><span class="n" id="pubPoints">100</span><span class="l">积分</span></div>
                     <div class="stat-item"><span class="n" id="pubUid">10001</span><span class="l">UID</span></div>
@@ -725,11 +728,19 @@
             if (!sb) return;
             const card = publicView.querySelector(".public-card");
             const notFound = document.getElementById("pubNotFound");
-            const { data } = await sb
-                .from("profiles")
-                .select("id, uid, nickname, avatar_url, bio, points, streak, title")
-                .eq("uid", Number(uid))
-                .maybeSingle();
+            // 优先用公开函数（含加入时间），未执行 supabase-public.sql 时回退直查 profiles
+            let data = null;
+            const rpc = await sb.rpc("public_user_info", { p_uid: Number(uid) });
+            if (!rpc.error && rpc.data && rpc.data.length) {
+                data = rpc.data[0];
+            } else {
+                const fallback = await sb
+                    .from("profiles")
+                    .select("id, uid, nickname, avatar_url, bio, points, streak, title")
+                    .eq("uid", Number(uid))
+                    .maybeSingle();
+                data = fallback.data;
+            }
             if (!data) {
                 card.classList.add("hidden");
                 notFound.classList.remove("hidden");
@@ -747,6 +758,14 @@
             document.getElementById("pubPoints").textContent = data.points != null ? data.points : 100;
             document.getElementById("pubUid").textContent = data.uid;
             document.getElementById("pubStreak").textContent = data.streak || 0;
+            // 加入时间
+            const joinedEl = document.getElementById("pubJoined");
+            if (data.joined_at) {
+                const d = new Date(data.joined_at);
+                joinedEl.textContent = "加入于 " + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+            } else {
+                joinedEl.textContent = "";
+            }
             // 头像
             const avatar = document.getElementById("pubAvatar");
             avatar.innerHTML = "";
