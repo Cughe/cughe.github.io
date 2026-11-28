@@ -5,6 +5,8 @@
 -- ============================================================
 
 -- 1) 升级私信搜索函数：昵称 / 邮箱 / UID 三合一，并返回 uid 供前端显示
+-- 旧版返回列没有 uid，Postgres 不允许用 create or replace 改返回类型，故先 drop
+drop function if exists public.search_users(text);
 create or replace function public.search_users(q text)
 returns table (id uuid, uid bigint, nickname text, email text, avatar_url text)
 language sql
