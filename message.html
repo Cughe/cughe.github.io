@@ -226,6 +226,36 @@
             .dm-empty { margin-top: 90px; }
         }
     </style>
+
+    <!-- 去天堂：返回顶部按钮 -->
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 2147483000;
+            border: 1px solid rgba(70, 179, 154, 0.35);
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--accent-deep, #2e8a76);
+            font-family: inherit;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(60, 110, 95, 0.12);
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: all 0.25s ease;
+        }
+        .heaven-btn:hover {
+            background: var(--accent, #46b39a);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        @media (max-width: 600px) {
+            .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; }
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -469,5 +499,8 @@
             }
         })();
     </script>
+
+    <!-- 去天堂：点击返回页面顶部 -->
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
 </body>
 </html>
