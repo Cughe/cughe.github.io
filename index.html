@@ -115,6 +115,66 @@
             display: none !important;
         }
 
+        /* ========== 顶部站点导航：分栏目 ========== */
+        .nav-board {
+            width: 100%;
+            max-width: 780px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
+            padding: 20px 24px;
+            margin-bottom: 20px;
+        }
+
+        .nav-board-title {
+            font-size: 13px;
+            color: var(--text-sub);
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .nav-col {
+            background: var(--accent-soft);
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+
+        .nav-col h3 {
+            font-size: 14px;
+            color: var(--accent-deep);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .nav-col a {
+            display: block;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 14px;
+            line-height: 2;
+            transition: all 0.2s ease;
+        }
+
+        .nav-col a:hover {
+            color: var(--accent-deep);
+            transform: translateX(2px);
+        }
+
+        .nav-note {
+            display: block;
+            color: var(--text-sub);
+            font-size: 11.5px;
+            line-height: 1.5;
+            margin-bottom: 4px;
+        }
+
         /* ========== 主体卡片 ========== */
         main {
             background: var(--card);
@@ -318,6 +378,15 @@
                 letter-spacing: 4px;
             }
 
+            .nav-board {
+                padding: 18px;
+            }
+
+            .nav-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
             main {
                 padding: 26px 22px;
                 border-radius: 14px;
@@ -336,6 +405,36 @@
             }
         }
     </style>
+
+    <!-- 去天堂：返回顶部按钮 -->
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 2147483000;
+            border: 1px solid rgba(70, 179, 154, 0.35);
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--accent-deep, #2e8a76);
+            font-family: inherit;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(60, 110, 95, 0.12);
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: all 0.25s ease;
+        }
+        .heaven-btn:hover {
+            background: var(--accent, #46b39a);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        @media (max-width: 600px) {
+            .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; }
+        }
+    </style>
 </head>
 <body>
     <!-- 站点头部（可自行修改站点名） -->
@@ -344,6 +443,28 @@
         <!-- 账号入口：未登录显示“登录”，已登录显示昵称并进入个人主页 -->
         <a id="accountBtn" class="account-btn" href="login.html">登录<span id="accountDot" class="account-dot hidden"></span></a>
     </header>
+
+    <!-- 顶部站点导航：按栏目归类 -->
+    <nav class="nav-board" aria-label="站点导航">
+        <div class="nav-board-title">站点导航</div>
+        <div class="nav-grid">
+            <div class="nav-col">
+                <h3>阅读</h3>
+                <a href="article.html">文章广场</a>
+                <a href="合作书.html">合作书</a>
+                <span class="nav-note">（技术原因，一些语言未能&lt; 完整 &gt;收录）</span>
+            </div>
+            <div class="nav-col">
+                <h3>作品</h3>
+                <a href="ocean.html">Ocean 之事</a>
+                <a href="gallery.html">图片库</a>
+            </div>
+            <div class="nav-col">
+                <h3>社区</h3>
+                <a href="users.html">用户目录 / 排行榜</a>
+            </div>
+        </div>
+    </nav>
 
     <main>
 
@@ -389,12 +510,6 @@ cout << "棍母";
                 说又不听，听又不懂，懂又不做，做又做错，错又不认，认又不改……此者，朽木不可雕也。
             </blockquote>
 
-
-            <a href="article.html">文章广场</a>
-            <a href="合作书.html">合作书</a><p>（技术原因，一些语言未能< 完整 >收录）</p>
-            <a href="ocean.html">Ocean 之事</a>
-            <a href="gallery.html">图片库</a>
-            <a href="users.html">用户目录 / 排行榜</a>
             <h2>四、列表示例</h2>
             <ul>
                 <li>列表项 1</li>
@@ -499,5 +614,8 @@ cout << "棍母";
             }
         })();
     </script>
+
+    <!-- 去天堂：点击返回页面顶部 -->
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
 </body>
 </html>
