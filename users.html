@@ -92,14 +92,22 @@
             display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700;
         }
         .u-info { flex: 1; min-width: 0; }
-        .u-name { font-size: 15px; font-weight: 600; color: var(--text-strong); margin-bottom: 3px; }
+        .u-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+        .u-name { font-size: 15px; font-weight: 600; color: var(--text-strong); }
+        .u-title-pill {
+            display: inline-block; flex: 0 0 auto;
+            font-size: 11px; font-weight: 600; line-height: 1;
+            color: #8a631e; background: #fff6e3;
+            border: 1px solid rgba(217, 164, 65, 0.45);
+            border-radius: 999px; padding: 4px 8px;
+            white-space: nowrap;
+        }
         .u-meta { font-size: 12px; color: var(--text-sub); }
         .u-meta .uid { font-family: Consolas, monospace; color: var(--accent-deep); }
         .u-right { text-align: right; flex: 0 0 auto; }
         .u-pts { font-size: 15px; font-weight: 700; color: var(--accent-deep); }
         .u-pts small { font-size: 11px; color: var(--text-sub); font-weight: 400; }
-        .u-title { font-size: 12px; color: var(--gold); margin-top: 3px; }
-        .u-lv { font-size: 11px; color: var(--text-sub); }
+        .u-lv { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
         .empty { text-align: center; color: var(--text-sub); font-size: 14px; padding: 50px 0; }
         .hidden { display: none !important; }
         footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
@@ -225,13 +233,15 @@
                         ? '<img class="u-avatar" src="' + esc(x.avatar_url) + '" alt="">'
                         : '<span class="u-avatar">' + esc(initial) + '</span>') +
                     '<span class="u-info">' +
-                        '<span class="u-name">' + esc(name) + '</span>' +
+                        '<span class="u-name-row">' +
+                            '<span class="u-name">' + esc(name) + '</span>' +
+                            '<span class="u-title-pill">' + esc(x.title || sysTitle(level)) + '</span>' +
+                        '</span>' +
                         '<span class="u-meta">UID <span class="uid">' + esc(x.uid) + '</span>' +
                             (x.joined_at ? ' · 加入于 ' + fmtDate(x.joined_at) : '') + '</span>' +
                     '</span>' +
                     '<span class="u-right">' +
                         '<div class="u-pts">' + (x.points != null ? x.points : 100) + ' <small>积分</small></div>' +
-                        '<div class="u-title">' + esc(x.title || sysTitle(level)) + '</div>' +
                         '<div class="u-lv">LV.' + level + '</div>' +
                     '</span>';
                 listEl.appendChild(a);
