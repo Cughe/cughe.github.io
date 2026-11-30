@@ -509,7 +509,12 @@
         // 管理员审核列表
         async function loadRequests() {
             const isAdmin = me && me.email && ADMIN_EMAILS.map(e => e.toLowerCase()).includes(me.email.toLowerCase());
-            if (!isAdmin) return;
+            let canReview = isAdmin;
+            if (!canReview && sb && me) {
+                const { data: perms } = await sb.rpc("my_permissions");
+                if (Array.isArray(perms) && perms.includes("title_reviewer")) canReview = true;
+            }
+            if (!canReview) return;
             adminPanel.classList.remove("hidden");
             const { data, error } = await sb
                 .from("title_requests")
