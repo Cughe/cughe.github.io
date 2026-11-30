@@ -146,7 +146,12 @@
             if (!user) { document.getElementById("loginBox").style.display = "block"; return; }
             const email = (user.email || "").toLowerCase();
             btn.textContent = email.split("@")[0]; btn.title = email;
-            if (!ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email)) {
+            let canReview = ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
+            if (!canReview) {
+                const { data: perms } = await sb.rpc("my_permissions");
+                if (Array.isArray(perms) && perms.includes("article_reviewer")) canReview = true;
+            }
+            if (!canReview) {
                 document.getElementById("deniedBox").style.display = "block";
                 return;
             }
