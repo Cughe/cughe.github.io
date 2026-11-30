@@ -327,6 +327,7 @@
 
         let sb = null;
         let currentUser = null;
+        let canManageGallery = false;
         if (window.supabase) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         function toast(msg) {
@@ -373,7 +374,7 @@
                     '</div>' +
                     '<div class="card-actions">' +
                         '<button type="button" class="mini-btn" data-copy="' + esc(item.image_url) + '">复制链接</button>' +
-                        (mine ? '<button type="button" class="mini-btn danger" data-del="' + esc(item.id) + '" data-path="' + esc(item.storage_path) + '">删除</button>' : '') +
+                        ((mine || canManageGallery) ? '<button type="button" class="mini-btn danger" data-del="' + esc(item.id) + '" data-path="' + esc(item.storage_path) + '" data-owner="' + esc(item.user_id) + '">' + (mine ? "删除" : "下架") + '</button>' : '') +
                     '</div>';
                 grid.appendChild(card);
             });
@@ -403,8 +404,18 @@
                     if (!confirm("确定删除这张图片？")) return;
                     const id = btn.getAttribute("data-del");
                     const path = btn.getAttribute("data-path");
+                    const owner = btn.getAttribute("data-owner");
                     btn.disabled = true;
-                    await sb.from("gallery").delete().eq("id", id).eq("user_id", currentUser.id);
+                    let query = sb.from("gallery").delete().eq("id", id);
+                    if (!(canManageGallery && owner && owner !== currentUser.id)) {
+                        query = query.eq("user_id", currentUser.id);
+                    }
+                    const { error } = await query;
+                    if (error) {
+                        toast("操作失败：" + error.message);
+                        btn.disabled = false;
+                        return;
+                    }
                     await sb.storage.from(BUCKET).remove([path]);
                     toast("已删除");
                     await loadImages();
@@ -504,8 +515,10 @@
             guestHint.classList.add("hidden");
             uploadBox.classList.remove("hidden");
             accountBtn.textContent = user.email ? user.email.split("@")[0] : "主页";
+            const { data: perms } = await sb.rpc("my_permissions");
+            if (Array.isArray(perms) && perms.includes("gallery_manager")) canManageGallery = true;
             await refreshQuota();
-            await loadImages(); // 登录后重绘，显示本人删除按钮
+            await loadImages(); // 登录后重绘，显示本人删除 / 管理员下架按钮
         })();
 
         // 自动传递 islogin=true 到站内链接
