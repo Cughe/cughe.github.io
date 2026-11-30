@@ -134,6 +134,16 @@
             margin-bottom: 16px;
         }
 
+        .home-notice {
+            font-size: 14px;
+            line-height: 1.8;
+            color: var(--accent-deep);
+            background: var(--accent-soft);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+        }
+
         .nav-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -611,6 +621,62 @@ cout << "棍母";
                         filter: "receiver_id=eq." + user.id
                     }, refreshDot)
                     .subscribe();
+            }
+        })();
+    </script>
+
+    <script>
+        // 从数据库读取首页公告与导航；读取失败时保留上面的静态默认内容
+        (async function loadHomeContent() {
+            if (!window.supabase) return;
+            const navBoard = document.querySelector(".nav-board");
+            if (!navBoard) return;
+            const homeSb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            const { data, error } = await homeSb.from("home_content")
+                .select("notice, nav").eq("id", "main").maybeSingle();
+            if (error || !data) return;
+
+            const isLogin = new URLSearchParams(location.search).get("islogin") === "true";
+            function safeHref(href) {
+                const h = String(href || "").trim();
+                if (!h || /^(javascript|data|vbscript):/i.test(h) || h.startsWith("//")) return null;
+                return h;
+            }
+            function withLogin(href) {
+                if (!isLogin || /^https?:/i.test(href)) return href;
+                return href + (href.includes("?") ? "&" : "?") + "islogin=true";
+            }
+
+            if (data.notice && String(data.notice).trim()) {
+                const notice = document.createElement("div");
+                notice.className = "home-notice";
+                notice.textContent = data.notice;
+                const title = navBoard.querySelector(".nav-board-title");
+                if (title) title.after(notice); else navBoard.prepend(notice);
+            }
+
+            if (Array.isArray(data.nav) && data.nav.length) {
+                const grid = navBoard.querySelector(".nav-grid");
+                if (!grid) return;
+                grid.innerHTML = "";
+                data.nav.forEach((col, idx) => {
+                    if (!col || typeof col !== "object") return;
+                    const box = document.createElement("div");
+                    box.className = "nav-col";
+                    const heading = document.createElement("h3");
+                    heading.textContent = col.title || ("栏目 " + (idx + 1));
+                    box.appendChild(heading);
+                    (Array.isArray(col.links) ? col.links : []).forEach(link => {
+                        if (!link || !link.text) return;
+                        const href = safeHref(link.href);
+                        if (!href) return;
+                        const a = document.createElement("a");
+                        a.href = withLogin(href);
+                        a.textContent = link.text;
+                        box.appendChild(a);
+                    });
+                    grid.appendChild(box);
+                });
             }
         })();
     </script>
