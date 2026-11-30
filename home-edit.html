@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>首页编辑 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text);
+        }
+        ::selection { background: rgba(70, 179, 154, 0.18); }
+        header {
+            display: flex; align-items: center; gap: 10px; width: 100%; max-width: 860px;
+            font-size: 20px; font-weight: 600; letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px;
+        }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn {
+            margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff;
+            background: var(--accent); text-decoration: none; padding: 6px 16px; border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        main {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
+            padding: 40px 44px 44px; width: 100%; max-width: 860px; margin-bottom: 24px;
+        }
+        .back-btn {
+            display: inline-block; color: var(--accent-deep); text-decoration: none; font-size: 14px;
+            margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; transition: all 0.25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+        .doc-title { font-size: 30px; color: var(--text-strong); font-weight: 700; text-align: center; letter-spacing: 2px; margin-bottom: 10px; }
+        .doc-subtitle { font-size: 15px; color: var(--text-sub); text-align: center; line-height: 1.7; margin-bottom: 22px; }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 28px; }
+        .field { margin-bottom: 20px; }
+        .field label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 8px; }
+        .field input, .field textarea {
+            width: 100%; padding: 12px 14px; font-size: 14px; font-family: inherit; line-height: 1.7;
+            color: var(--text); background: var(--bg); border: 1px solid var(--border);
+            border-radius: 10px; outline: none; transition: all 0.25s ease;
+        }
+        .field textarea { resize: vertical; }
+        .field input:focus, .field textarea:focus { border-color: var(--accent); background: #fff; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .col-box { background: var(--accent-soft); border-radius: 12px; padding: 16px; }
+        .col-box label { color: var(--accent-deep); font-weight: 600; }
+        .hint { font-size: 12px; color: var(--text-sub); line-height: 1.7; margin: 8px 0 22px; text-align: center; }
+        .msg { min-height: 20px; font-size: 13px; line-height: 1.6; color: var(--text-sub); margin-bottom: 12px; }
+        .msg.error { color: #c0392b; }
+        .msg.success { color: var(--accent-deep); }
+        .btn-primary {
+            width: 100%; padding: 12px; font-family: inherit; font-size: 15px; color: #fff;
+            background: var(--accent); border: none; border-radius: 10px; cursor: pointer; transition: all 0.25s ease;
+        }
+        .btn-primary:hover { background: var(--accent-deep); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-secondary {
+            display: block; width: 100%; padding: 12px; margin-top: 10px; text-align: center;
+            font-family: inherit; font-size: 15px; text-decoration: none; color: var(--accent-deep);
+            background: transparent; border: 1px solid var(--border); border-radius: 10px;
+            cursor: pointer; transition: all 0.25s ease;
+        }
+        .btn-secondary:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .denied {
+            background: #fdf0ef; color: #b8544b; border-radius: 12px;
+            padding: 16px 18px; font-size: 14.5px; line-height: 1.8; text-align: center;
+        }
+        .hidden { display: none !important; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+        @media (max-width: 600px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 18px; border-radius: 14px; }
+            .doc-title { font-size: 25px; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70, 179, 154, 0.35); background: rgba(255, 255, 255, 0.94);
+            color: var(--accent-deep, #2e8a76); font-family: inherit; font-size: 13px; letter-spacing: 0.5px;
+            padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(60, 110, 95, 0.12);
+            cursor: pointer; backdrop-filter: blur(6px); transition: all 0.25s ease;
+        }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; transform: translateY(-2px); }
+        @media (max-width: 600px) { .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <span>Q 的网站</span>
+        <a id="accountBtn" class="account-btn" href="login.html">个人中心</a>
+    </header>
+    <main>
+        <a href="/" class="back-btn">← 返回首页</a>
+        <h1 class="doc-title">首页编辑</h1>
+        <p class="doc-subtitle">编辑首页公告与顶部导航栏目</p>
+        <div class="divider"></div>
+
+        <div id="deniedBox" class="denied hidden">你没有首页编辑权限。</div>
+
+        <div id="editBox" class="hidden">
+            <div class="field">
+                <label for="notice">首页公告（留空则不显示）</label>
+                <textarea id="notice" rows="2" placeholder="例如：本站正在试运行，欢迎投稿"></textarea>
+            </div>
+            <div class="grid" id="colGrid">
+                <div class="col-box">
+                    <div class="field" style="margin-bottom:12px">
+                        <label>栏目标题 1</label>
+                        <input class="col-title" type="text" maxlength="12">
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                        <label>链接（每行一个：文字|地址）</label>
+                        <textarea class="col-links" rows="5"></textarea>
+                    </div>
+                </div>
+                <div class="col-box">
+                    <div class="field" style="margin-bottom:12px">
+                        <label>栏目标题 2</label>
+                        <input class="col-title" type="text" maxlength="12">
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                        <label>链接（每行一个：文字|地址）</label>
+                        <textarea class="col-links" rows="5"></textarea>
+                    </div>
+                </div>
+                <div class="col-box">
+                    <div class="field" style="margin-bottom:12px">
+                        <label>栏目标题 3</label>
+                        <input class="col-title" type="text" maxlength="12">
+                    </div>
+                    <div class="field" style="margin-bottom:0">
+                        <label>链接（每行一个：文字|地址）</label>
+                        <textarea class="col-links" rows="5"></textarea>
+                    </div>
+                </div>
+            </div>
+            <p class="hint">地址请填站内相对路径，如 <b>article.html</b>、<b>ocean.html</b>；不要填 javascript: 或外部网址。</p>
+            <p id="msg" class="msg" role="status"></p>
+            <button type="button" id="saveBtn" class="btn-primary">保存首页内容</button>
+            <a href="login.html" class="btn-secondary">返回个人中心</a>
+        </div>
+    </main>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const accountBtn = document.getElementById("accountBtn");
+        const deniedBox = document.getElementById("deniedBox");
+        const editBox = document.getElementById("editBox");
+        const noticeEl = document.getElementById("notice");
+        const titleEls = [...document.querySelectorAll(".col-title")];
+        const linksEls = [...document.querySelectorAll(".col-links")];
+        const msgEl = document.getElementById("msg");
+        const saveBtn = document.getElementById("saveBtn");
+        const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+        function setMsg(text, type) {
+            msgEl.textContent = text || "";
+            msgEl.className = "msg" + (type ? " " + type : "");
+        }
+
+        function safeHref(href) {
+            const h = String(href || "").trim();
+            if (!h || /^(javascript|data|vbscript):/i.test(h) || h.startsWith("//")) return null;
+            return h;
+        }
+
+        function fillForm(nav, notice) {
+            noticeEl.value = notice || "";
+            for (let i = 0; i < 3; i++) {
+                const col = Array.isArray(nav) && nav[i] && typeof nav[i] === "object" ? nav[i] : null;
+                titleEls[i].value = col ? (col.title || "") : "";
+                const links = col && Array.isArray(col.links) ? col.links : [];
+                linksEls[i].value = links.map(x => (x && x.text ? x.text : "") + "|" + (x && x.href ? x.href : "")).join("\n");
+            }
+        }
+
+        function buildNav() {
+            return titleEls.map((t, i) => {
+                const links = linksEls[i].value.split("\n").map(line => {
+                    const idx = line.indexOf("|");
+                    if (idx < 0) return null;
+                    const text = line.slice(0, idx).trim();
+                    const href = safeHref(line.slice(idx + 1));
+                    if (!text || !href) return null;
+                    return { text: text, href: href };
+                }).filter(Boolean);
+                return { title: t.value.trim() || ("栏目 " + (i + 1)), links: links };
+            });
+        }
+
+        async function load() {
+            setMsg("");
+            const { data, error } = await sb.from("home_content")
+                .select("notice, nav").eq("id", "main").maybeSingle();
+            if (error) { setMsg("读取失败：" + error.message, "error"); return; }
+            if (!data) { setMsg("未找到首页内容记录，请先执行 supabase-permissions.sql", "error"); return; }
+            fillForm(data.nav, data.notice);
+        }
+
+        saveBtn.addEventListener("click", async () => {
+            setMsg("");
+            saveBtn.disabled = true;
+            try {
+                const { error } = await sb.rpc("update_home_content", {
+                    p_notice: noticeEl.value.trim(),
+                    p_nav: buildNav()
+                });
+                if (error) throw error;
+                setMsg("已保存，返回首页即可看到更新", "success");
+            } catch (err) {
+                setMsg(err.message || "保存失败", "error");
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+
+        (async function init() {
+            if (!sb) { deniedBox.textContent = "Supabase 未加载，请刷新重试"; deniedBox.classList.remove("hidden"); return; }
+            const { data } = await sb.auth.getSession();
+            const user = data.session && data.session.user;
+            if (!user) {
+                deniedBox.textContent = "请先登录后再访问";
+                deniedBox.classList.remove("hidden");
+                return;
+            }
+            accountBtn.textContent = user.email ? user.email.split("@")[0] : "个人中心";
+            const { data: perms, error } = await sb.rpc("my_permissions");
+            if (error || !Array.isArray(perms) || !perms.includes("home_editor")) {
+                deniedBox.textContent = error ? "权限检查失败：" + error.message : "你没有首页编辑权限，请联系站长授予。";
+                deniedBox.classList.remove("hidden");
+                return;
+            }
+            editBox.classList.remove("hidden");
+            await load();
+        })();
+    </script>
+
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+</body>
+</html>
