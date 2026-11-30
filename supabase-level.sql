@@ -10,6 +10,24 @@
 --   管理员邮箱：cyq142857@outlook.com（与 review.html 保持一致）
 -- ============================================================
 
+-- 权限判断函数（完整权限表见 supabase-permissions.sql；此处重复声明以便单独执行本脚本）
+create or replace function public.is_site_owner()
+returns boolean language plpgsql stable security definer set search_path = public, auth
+as $$ begin
+  return exists (select 1 from auth.users where id = auth.uid() and lower(coalesce(email, '')) = 'cyq142857@outlook.com');
+end; $$;
+
+create or replace function public.has_permission(p_permission text)
+returns boolean language plpgsql stable security definer set search_path = public, auth
+as $$ begin
+  if auth.uid() is null then return false; end if;
+  if public.is_site_owner() then return true; end if;
+  return exists (select 1 from public.user_permissions where user_id = auth.uid() and permission = p_permission);
+end; $$;
+
+grant execute on function public.is_site_owner() to anon, authenticated;
+grant execute on function public.has_permission(text) to anon, authenticated;
+
 -- 1) profiles 扩展字段
 alter table public.profiles add column if not exists points integer not null default 100;
 alter table public.profiles add column if not exists streak integer not null default 0;
@@ -36,7 +54,7 @@ drop policy if exists title_requests_select on public.title_requests;
 create policy title_requests_select on public.title_requests
   for select to authenticated using (
     auth.uid() = user_id
-    or (auth.jwt() ->> 'email') = 'cyq142857@outlook.com'
+    or public.has_permission('title_reviewer')
   );
 
 -- insert 统一走 RPC（security definer），不需要单独策略
@@ -121,19 +139,18 @@ begin
 end;
 $$;
 
--- 6) 管理员审核 RPC：通过则写入 profiles.title
+-- 6) 站长或被授予 title_reviewer 权限的审核 RPC：通过则写入 profiles.title
 create or replace function public.approve_title(p_id uuid, p_approve boolean)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
 declare
   v_uid uuid;
   v_title text;
-  v_caller text := auth.jwt() ->> 'email';
 begin
-  if (v_caller is null) or (lower(v_caller) <> 'cyq142857@outlook.com') then
+  if not public.has_permission('title_reviewer') then
     raise exception '无审核权限';
   end if;
 
