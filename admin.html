@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>权限管理 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+            --gold: #d9a441;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text);
+        }
+        ::selection { background: rgba(70, 179, 154, 0.18); }
+        header {
+            display: flex; align-items: center; gap: 10px; width: 100%; max-width: 860px;
+            font-size: 20px; font-weight: 600; letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px;
+        }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn {
+            margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff;
+            background: var(--accent); text-decoration: none; padding: 6px 16px; border-radius: 999px;
+            transition: all 0.25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        main {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
+            padding: 40px 44px 44px; width: 100%; max-width: 860px; margin-bottom: 24px;
+        }
+        .back-btn {
+            display: inline-block; color: var(--accent-deep); text-decoration: none; font-size: 14px;
+            margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; transition: all 0.25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+        .doc-title { font-size: 30px; color: var(--text-strong); font-weight: 700; text-align: center; letter-spacing: 2px; margin-bottom: 10px; }
+        .doc-subtitle { font-size: 15px; color: var(--text-sub); text-align: center; line-height: 1.7; margin-bottom: 22px; }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 24px; }
+        .notice {
+            background: var(--accent-soft); color: var(--accent-deep); border-radius: 12px;
+            padding: 14px 18px; font-size: 14px; line-height: 1.8; text-align: center; margin-bottom: 22px;
+        }
+        .notice a { color: var(--accent-deep); font-weight: 600; }
+        .denied {
+            background: #fdf0ef; color: #b8544b; border-radius: 12px;
+            padding: 16px 18px; font-size: 14.5px; line-height: 1.8; text-align: center;
+        }
+        .search-row { display: flex; gap: 8px; margin-bottom: 18px; }
+        .search-row input {
+            flex: 1; min-width: 0; padding: 10px 14px; font-size: 14px; font-family: inherit;
+            color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+            outline: none; background: var(--bg); transition: all 0.25s ease;
+        }
+        .search-row input:focus { border-color: var(--accent); background: #fff; }
+        .list { display: flex; flex-direction: column; gap: 10px; }
+        .u-row {
+            display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px;
+            border: 1px solid var(--border); border-radius: 12px; background: #fff;
+        }
+        .u-avatar {
+            flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
+            background: var(--accent-soft); color: var(--accent-deep);
+            display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700;
+        }
+        .u-main { flex: 1; min-width: 0; }
+        .u-name { font-size: 15px; font-weight: 600; color: var(--text-strong); margin-bottom: 3px; }
+        .u-meta { font-size: 12px; color: var(--text-sub); word-break: break-all; }
+        .u-meta .uid { font-family: Consolas, monospace; color: var(--accent-deep); }
+        .perms { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .perm {
+            display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+            font-size: 12px; color: var(--text); background: var(--bg);
+            border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px;
+            transition: all 0.2s ease;
+        }
+        .perm:hover { border-color: var(--accent); }
+        .perm input { accent-color: var(--accent); cursor: pointer; }
+        .perm.on { color: var(--accent-deep); background: var(--accent-soft); border-color: var(--accent); }
+        .owner-tag {
+            display: inline-block; font-size: 11px; font-weight: 600; color: #8a631e;
+            background: #fff6e3; border: 1px solid rgba(217, 164, 65, 0.45);
+            border-radius: 999px; padding: 3px 8px; margin-left: 8px;
+        }
+        .empty { text-align: center; color: var(--text-sub); font-size: 14px; padding: 50px 0; }
+        .hidden { display: none !important; }
+        .toast {
+            position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+            background: var(--text-strong); color: #fff; font-size: 13.5px; padding: 10px 20px;
+            border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 99;
+        }
+        .toast.show { opacity: 1; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+        @media (max-width: 600px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 18px; border-radius: 14px; }
+            .doc-title { font-size: 25px; }
+            .u-row { flex-direction: column; }
+        }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70, 179, 154, 0.35); background: rgba(255, 255, 255, 0.94);
+            color: var(--accent-deep, #2e8a76); font-family: inherit; font-size: 13px; letter-spacing: 0.5px;
+            padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(60, 110, 95, 0.12);
+            cursor: pointer; backdrop-filter: blur(6px); transition: all 0.25s ease;
+        }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; transform: translateY(-2px); }
+        @media (max-width: 600px) { .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <span>Q 的网站</span>
+        <a id="accountBtn" class="account-btn" href="login.html">个人中心</a>
+    </header>
+    <main>
+        <a href="login.html" class="back-btn">← 返回个人中心</a>
+        <h1 class="doc-title">权限管理</h1>
+        <p class="doc-subtitle">站长专用 · 授予用户额外操作权限</p>
+        <div class="divider"></div>
+
+        <div id="deniedBox" class="denied hidden">仅站长可访问此页面。</div>
+
+        <div id="adminBox" class="hidden">
+            <div class="notice">默认所有人可浏览全站；权限只开放额外操作。<a href="home-edit.html">编辑首页内容 →</a></div>
+            <div class="search-row">
+                <input id="searchInput" type="text" placeholder="搜索昵称 / 邮箱 / UID…" autocomplete="off">
+            </div>
+            <div id="list" class="list"><div class="empty">加载中…</div></div>
+        </div>
+    </main>
+    <div id="toast" class="toast"></div>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const OWNER_EMAIL = "cyq142857@outlook.com";
+        const PERMS = [
+            { key: "home_editor", label: "首页编辑" },
+            { key: "article_reviewer", label: "投稿审核" },
+            { key: "title_reviewer", label: "称号审核" },
+            { key: "gallery_manager", label: "图片库管理" }
+        ];
+
+        const accountBtn = document.getElementById("accountBtn");
+        const deniedBox = document.getElementById("deniedBox");
+        const adminBox = document.getElementById("adminBox");
+        const listEl = document.getElementById("list");
+        const searchInput = document.getElementById("searchInput");
+        const toastEl = document.getElementById("toast");
+        const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+        let grantMap = new Map();
+
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[c]));
+        }
+        function toast(text) {
+            toastEl.textContent = text;
+            toastEl.classList.add("show");
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+        }
+        function hasPerm(userId, key) {
+            return !!(grantMap.get(userId) && grantMap.get(userId).has(key));
+        }
+
+        async function loadGrants() {
+            const { data, error } = await sb.rpc("admin_list_permissions");
+            if (error) throw error;
+            grantMap = new Map();
+            (data || []).forEach(r => {
+                if (!grantMap.has(r.user_id)) grantMap.set(r.user_id, new Set());
+                grantMap.get(r.user_id).add(r.permission);
+            });
+        }
+
+        async function loadUsers() {
+            if (!sb) return;
+            const q = searchInput.value.trim();
+            const { data, error } = await sb.rpc("admin_search_users", { q: q });
+            if (error) {
+                listEl.innerHTML = '<div class="empty">加载失败：' + esc(error.message) + '<br>请先执行 supabase-permissions.sql</div>';
+                return;
+            }
+            if (!data || !data.length) {
+                listEl.innerHTML = '<div class="empty">' + (q ? "没有匹配的用户" : "还没有用户") + '</div>';
+                return;
+            }
+            listEl.innerHTML = "";
+            data.forEach(u => {
+                const name = u.nickname || (u.email ? u.email.split("@")[0] : "用户");
+                const initial = name.charAt(0).toUpperCase();
+                const isOwner = u.email && u.email.toLowerCase() === OWNER_EMAIL;
+                const row = document.createElement("div");
+                row.className = "u-row";
+                row.innerHTML =
+                    (u.avatar_url
+                        ? '<img class="u-avatar" src="' + esc(u.avatar_url) + '" alt="">'
+                        : '<span class="u-avatar">' + esc(initial) + '</span>') +
+                    '<div class="u-main">' +
+                        '<div class="u-name">' + esc(name) +
+                            (isOwner ? '<span class="owner-tag">站长</span>' : '') + '</div>' +
+                        '<div class="u-meta">UID <span class="uid">' + esc(u.uid) + '</span> · ' + esc(u.email || "") + '</div>' +
+                        '<div class="perms">' + PERMS.map(p =>
+                            '<label class="perm' + (hasPerm(u.id, p.key) ? " on" : "") + '">' +
+                                '<input type="checkbox" data-user="' + esc(u.id) + '" data-perm="' + p.key + '"' +
+                                    (hasPerm(u.id, p.key) ? " checked" : "") + '>' + p.label +
+                            '</label>').join("") + '</div>' +
+                    '</div>';
+                listEl.appendChild(row);
+            });
+
+            listEl.querySelectorAll("input[type=checkbox]").forEach(box => {
+                box.addEventListener("change", async () => {
+                    const userId = box.getAttribute("data-user");
+                    const perm = box.getAttribute("data-perm");
+                    const enabled = box.checked;
+                    box.disabled = true;
+                    const { error } = await sb.rpc("admin_set_permission", {
+                        p_user_id: userId, p_permission: perm, p_enabled: enabled
+                    });
+                    if (error) {
+                        box.checked = !enabled;
+                        toast("设置失败：" + error.message);
+                    } else {
+                        const set = grantMap.get(userId) || new Set();
+                        if (enabled) set.add(perm); else set.delete(perm);
+                        grantMap.set(userId, set);
+                        box.parentElement.classList.toggle("on", enabled);
+                        toast(enabled ? "已授予权限" : "已收回权限");
+                    }
+                    box.disabled = false;
+                });
+            });
+        }
+
+        let timer = null;
+        searchInput.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(loadUsers, 200);
+        });
+
+        (async function init() {
+            if (!sb) { deniedBox.textContent = "Supabase 未加载，请刷新重试"; deniedBox.classList.remove("hidden"); return; }
+            const { data } = await sb.auth.getSession();
+            const user = data.session && data.session.user;
+            if (!user) {
+                deniedBox.textContent = "请先登录后再访问";
+                deniedBox.classList.remove("hidden");
+                return;
+            }
+            accountBtn.textContent = user.email ? user.email.split("@")[0] : "个人中心";
+            if (!user.email || user.email.toLowerCase() !== OWNER_EMAIL) {
+                deniedBox.classList.remove("hidden");
+                return;
+            }
+            try {
+                await loadGrants();
+                adminBox.classList.remove("hidden");
+                await loadUsers();
+            } catch (err) {
+                deniedBox.textContent = "权限数据加载失败：" + err.message + "（请先执行 supabase-permissions.sql）";
+                deniedBox.classList.remove("hidden");
+            }
+        })();
+    </script>
+
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+</body>
+</html>
