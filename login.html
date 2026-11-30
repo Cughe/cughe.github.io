@@ -563,6 +563,9 @@
                 <a href="profile.html" class="btn-secondary">修改资料</a>
                 <a href="level.html" class="btn-secondary">成长中心</a>
                 <a href="users.html" class="btn-secondary">用户目录 / 排行榜</a>
+                <a href="home-edit.html" class="btn-secondary hidden" id="homeEditBtn">首页编辑</a>
+                <a href="review.html" class="btn-secondary hidden" id="reviewBtn">投稿审核</a>
+                <a href="admin.html" class="btn-secondary hidden" id="adminBtn">权限管理</a>
                 <button type="button" id="logoutBtn" class="btn-secondary">退出登录</button>
             </div>
         </div>
@@ -628,7 +631,11 @@
         const myUidEl = document.getElementById("myUid");
         const copyUidBtn = document.getElementById("copyUidBtn");
         const copyLinkBtn = document.getElementById("copyLinkBtn");
+        const homeEditBtn = document.getElementById("homeEditBtn");
+        const reviewBtn = document.getElementById("reviewBtn");
+        const adminBtn = document.getElementById("adminBtn");
         const publicView = document.getElementById("publicView");
+        const OWNER_EMAIL = "cyq142857@outlook.com";
 
         let mode = "login";
         let currentUser = null;
@@ -711,6 +718,21 @@
             } else {
                 avatarEl.textContent = (user.email || "Q").charAt(0).toUpperCase();
                 docSubtitleEl.textContent = user.email || "已登录";
+            }
+        }
+
+        // 按权限显示额外入口：首页编辑给被授权者，权限管理仅站长可见
+        async function refreshPermissionLinks(user) {
+            if (!homeEditBtn || !adminBtn) return;
+            homeEditBtn.classList.add("hidden");
+            if (reviewBtn) reviewBtn.classList.add("hidden");
+            adminBtn.classList.add("hidden");
+            if (!sb || !user) return;
+            if (user.email && user.email.toLowerCase() === OWNER_EMAIL) adminBtn.classList.remove("hidden");
+            const { data: perms } = await sb.rpc("my_permissions");
+            if (Array.isArray(perms)) {
+                if (perms.includes("home_editor")) homeEditBtn.classList.remove("hidden");
+                if (reviewBtn && perms.includes("article_reviewer")) reviewBtn.classList.remove("hidden");
             }
         }
 
@@ -835,6 +857,7 @@
                 userIdEl.textContent = "ID: " + user.id;
                 docSubtitleEl.textContent = user.email || "已登录";
                 loadProfile(user);
+                refreshPermissionLinks(user);
                 dmRefreshBadge();
                 dmSubscribe();
             } else {
@@ -844,6 +867,9 @@
                 docSubtitleEl.textContent = "用邮箱登录，管理你的专属内容";
                 dmEntry.classList.add("hidden");
                 dmBadge.classList.add("hidden");
+                if (homeEditBtn) homeEditBtn.classList.add("hidden");
+                if (reviewBtn) reviewBtn.classList.add("hidden");
+                if (adminBtn) adminBtn.classList.add("hidden");
                 if (dmChannel) { if (sb) sb.removeChannel(dmChannel); dmChannel = null; }
             }
         }
