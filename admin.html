@@ -90,6 +90,30 @@
             background: #fff6e3; border: 1px solid rgba(217, 164, 65, 0.45);
             border-radius: 999px; padding: 3px 8px; margin-left: 8px;
         }
+        .section-title {
+            font-size: 15px; font-weight: 600; color: var(--text-strong);
+            margin: 30px 0 14px; padding-left: 10px; border-left: 3px solid var(--accent);
+        }
+        .req-row {
+            display: flex; align-items: flex-start; gap: 12px; padding: 13px 15px;
+            border: 1px solid var(--border); border-radius: 12px; background: #fff;
+        }
+        .req-main { flex: 1; min-width: 0; }
+        .req-name { font-size: 14px; font-weight: 600; color: var(--text-strong); margin-bottom: 3px; }
+        .req-meta { font-size: 12px; color: var(--text-sub); word-break: break-all; }
+        .req-reason { font-size: 13px; color: var(--text); line-height: 1.6; margin-top: 6px; word-break: break-word; }
+        .req-actions { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+        .mini-btn {
+            font-size: 12px; font-family: inherit; padding: 6px 12px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mini-btn:hover { border-color: var(--accent); }
+        .mini-btn.ok { color: var(--accent-deep); background: var(--accent-soft); border-color: var(--accent); }
+        .mini-btn.no { color: #b8544b; background: #fdf0ef; border-color: #f4d7d4; }
+        .status { flex: 0 0 auto; font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+        .status.done { color: var(--accent-deep); background: var(--accent-soft); }
+        .status.rejected { color: #b8544b; background: #fdf0ef; }
         .empty { text-align: center; color: var(--text-sub); font-size: 14px; padding: 50px 0; }
         .hidden { display: none !important; }
         .toast {
@@ -138,6 +162,9 @@
                 <input id="searchInput" type="text" placeholder="搜索昵称 / 邮箱 / UID…" autocomplete="off">
             </div>
             <div id="list" class="list"><div class="empty">加载中…</div></div>
+
+            <div class="section-title">密码重置申请</div>
+            <div id="passwordReqList" class="list"><div class="empty">加载中…</div></div>
         </div>
     </main>
     <div id="toast" class="toast"></div>
@@ -159,6 +186,7 @@
         const deniedBox = document.getElementById("deniedBox");
         const adminBox = document.getElementById("adminBox");
         const listEl = document.getElementById("list");
+        const passwordReqList = document.getElementById("passwordReqList");
         const searchInput = document.getElementById("searchInput");
         const toastEl = document.getElementById("toast");
         const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -249,6 +277,59 @@
             });
         }
 
+        function fmtDate(t) {
+            if (!t) return "";
+            const d = new Date(t);
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+
+        async function loadPasswordRequests() {
+            if (!passwordReqList) return;
+            const { data, error } = await sb.rpc("admin_list_password_requests");
+            if (error) {
+                passwordReqList.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>';
+                return;
+            }
+            if (!data || !data.length) {
+                passwordReqList.innerHTML = '<div class="empty">暂无密码重置申请</div>';
+                return;
+            }
+            passwordReqList.innerHTML = "";
+            data.forEach(r => {
+                const name = r.nickname || (r.email ? r.email.split("@")[0] : "用户");
+                const row = document.createElement("div");
+                row.className = "req-row";
+                row.innerHTML =
+                    '<div class="req-main">' +
+                        '<div class="req-name">' + esc(name) +
+                            (r.uid != null ? ' <span class="u-meta">#' + esc(r.uid) + '</span>' : '') + '</div>' +
+                        '<div class="req-meta">' + esc(r.email || "") + ' · ' + fmtDate(r.created_at) + '</div>' +
+                        (r.reason ? '<div class="req-reason">说明：' + esc(r.reason) + '</div>' : '') +
+                    '</div>' +
+                    '<div class="req-actions">' +
+                        (r.status === "pending"
+                            ? '<button type="button" class="mini-btn ok" data-id="' + esc(r.id) + '" data-status="done">标记完成</button>' +
+                              '<button type="button" class="mini-btn no" data-id="' + esc(r.id) + '" data-status="rejected">拒绝</button>'
+                            : '<span class="status ' + esc(r.status) + '">' +
+                                (r.status === "done" ? "已完成" : "已拒绝") + '</span>') +
+                    '</div>';
+                passwordReqList.appendChild(row);
+            });
+
+            passwordReqList.querySelectorAll("button[data-status]").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    btn.disabled = true;
+                    const { error } = await sb.rpc("admin_update_password_request", {
+                        p_id: btn.getAttribute("data-id"),
+                        p_status: btn.getAttribute("data-status")
+                    });
+                    if (error) toast("未连接到服务器，请检查网络");
+                    else toast("已更新");
+                    await loadPasswordRequests();
+                });
+            });
+        }
+
         let timer = null;
         searchInput.addEventListener("input", () => {
             clearTimeout(timer);
@@ -273,6 +354,7 @@
                 await loadGrants();
                 adminBox.classList.remove("hidden");
                 await loadUsers();
+                await loadPasswordRequests();
             } catch (err) {
                 deniedBox.textContent = "未连接到服务器，请检查网络";
                 deniedBox.classList.remove("hidden");
