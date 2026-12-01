@@ -331,7 +331,7 @@
                 .eq("id", user.id)
                 .maybeSingle();
             if (error) {
-                setMsg("资料读取失败：" + error.message, "error");
+                setMsg("未连接到服务器，请检查网络", "error");
                 return;
             }
             const p = data || {};
@@ -358,7 +358,7 @@
                 updateAvatar(avatarUrlEl.value.trim(), nicknameEl.value.trim(), currentUser.email);
                 setMsg("资料已保存", "success");
             } catch (err) {
-                setMsg(err.message || "保存失败，请稍后重试", "error");
+                setMsg("未连接到服务器，请检查网络", "error");
             } finally {
                 saveBtn.disabled = false;
             }
@@ -372,7 +372,7 @@
 
         (async function init() {
             if (!sb) {
-                setMsg("Supabase 加载失败，请刷新页面重试", "error");
+                setMsg("未连接到服务器，请检查网络", "error");
                 return;
             }
             const { data } = await sb.auth.getSession();
