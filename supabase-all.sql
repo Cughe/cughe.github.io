@@ -2,13 +2,13 @@
 -- 全量 Supabase SQL：一次执行即可（幂等）
 -- 在 Supabase → SQL Editor → New query 粘贴全部内容后点 Run
 -- 已按依赖顺序合并：profiles → uid → messages → submissions → search
---   → gallery → level → public → permissions
+--   → gallery → level → public → permissions → password
 -- 重复执行不会破坏数据；每条建表/策略/函数都使用 if not exists / drop+create / create or replace。
 -- ============================================================
 
 
 
--- ########## 1/9  supabase-profiles.sql  ##########
+-- ########## 1/10  supabase-profiles.sql  ##########
 
 -- 在 Supabase 后台 → SQL Editor → New query 中粘贴执行
 -- 用于存放用户头像、昵称、个性签名
@@ -54,7 +54,7 @@ notify pgrst, 'reload schema';
 -- - 如果之前已经执行过旧版本，直接重新执行本脚本即可，不会有 “already exists” 报错。
 
 
--- ########## 2/9  supabase-uid.sql  ##########
+-- ########## 2/10  supabase-uid.sql  ##########
 
 -- ============================================================
 -- 用户 UID 系统建表脚本（可重复执行，幂等）
@@ -116,7 +116,7 @@ for each row execute function public.create_profile_for_new_user();
 notify pgrst, 'reload schema';
 
 
--- ########## 3/9  supabase-messages.sql  ##########
+-- ########## 3/10  supabase-messages.sql  ##########
 
 -- 在 Supabase 后台 → SQL Editor → New query 中粘贴执行
 -- 私信系统：messages 表 + 行级安全（RLS），可重复执行
@@ -183,7 +183,7 @@ notify pgrst, 'reload schema';
 -- - 用户列表读的是 profiles 表（昵称/头像），所以要先执行过 supabase-profiles.sql 建档。
 
 
--- ########## 4/9  supabase-submissions.sql  ##########
+-- ########## 4/10  supabase-submissions.sql  ##########
 
 -- 在 Supabase 后台 → SQL Editor → New query 中粘贴执行
 -- 投稿系统：submissions 表 + 行级安全（RLS）
@@ -265,7 +265,7 @@ notify pgrst, 'reload schema';
 -- - status 只能取 pending / approved / rejected 三者之一。
 
 
--- ########## 5/9  supabase-search.sql  ##########
+-- ########## 5/10  supabase-search.sql  ##########
 
 -- 私信用户搜索：按昵称 / 邮箱 / UID 查找用户（在 Supabase → SQL Editor → New query 执行）
 -- profiles 表没有 email，邮箱存在 auth.users，故用 security definer 函数联表查询。
@@ -307,7 +307,7 @@ notify pgrst, 'reload schema';
 -- - 前端若调用失败会回退到只查 profiles 的昵称/UID 搜索，不执行本脚本也能按昵称找人，但搜不了邮箱。
 
 
--- ########## 6/9  supabase-gallery.sql  ##########
+-- ########## 6/10  supabase-gallery.sql  ##########
 
 -- ============================================================
 -- 图片库：Supabase 建表 / 权限脚本（可重复执行，幂等）
@@ -413,7 +413,7 @@ create policy "gallery_owner_delete" on storage.objects
 notify pgrst, 'reload schema';
 
 
--- ########## 7/9  supabase-level.sql  ##########
+-- ########## 7/10  supabase-level.sql  ##########
 
 -- ============================================================
 -- 等级 / 积分 / 称号 系统建表脚本（可重复执行，幂等）
@@ -597,7 +597,7 @@ grant execute on function public.approve_title(uuid, boolean) to authenticated;
 notify pgrst, 'reload schema';
 
 
--- ########## 8/9  supabase-public.sql  ##########
+-- ########## 8/10  supabase-public.sql  ##########
 
 -- ============================================================
 -- 公开信息 / 目录 / 排行榜 / 私信 uid 搜索 更新脚本（幂等）
@@ -699,7 +699,7 @@ notify pgrst, 'reload schema';
 -- - 未执行本脚本时：加入时间不显示、排行榜/目录加载失败，其余功能不受影响。
 
 
--- ########## 9/9  supabase-permissions.sql  ##########
+-- ########## 9/10  supabase-permissions.sql  ##########
 
 -- ============================================================
 -- 权限系统 + 首页内容编辑（可重复执行，幂等）
@@ -981,3 +981,123 @@ notify pgrst, 'reload schema';
 -- - 权限只控制额外操作，不影响任何页面的默认访问。
 -- - 站长邮箱自动拥有全部权限；撤销时只需撤销 user_permissions 里的行。
 -- - 首页内容若为空或使用旧数据，前端会保留静态默认导航，不会空白。
+
+
+-- ########## 10/10  supabase-password.sql  ##########
+
+-- ============================================================
+-- 修改密码：后台重置申请（可重复执行，幂等）
+-- 在 Supabase → SQL Editor → New query 粘贴后点 Run
+--
+-- 方式一：用户自己输入原密码 + 新密码，前端直接调用 Supabase Auth 修改。
+-- 方式二：用户提交申请，站长在 Supabase Auth 后台重置后，在 admin.html 标记完成。
+-- 本文件只负责方式二所需的申请记录表与站长 RPC。
+-- ============================================================
+
+create or replace function public.is_site_owner()
+returns boolean language plpgsql stable security definer set search_path = public, auth
+as $$ begin
+  return exists (
+    select 1 from auth.users
+    where id = auth.uid() and lower(coalesce(email, '')) = 'cyq142857@outlook.com'
+  );
+end; $$;
+
+grant execute on function public.is_site_owner() to anon, authenticated;
+
+-- 1) 申请表
+create table if not exists public.password_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  reason text,
+  status text not null default 'pending' check (status in ('pending', 'done', 'rejected')),
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+
+create index if not exists password_requests_status_idx on public.password_requests (status, created_at desc);
+create index if not exists password_requests_user_idx on public.password_requests (user_id, created_at desc);
+
+alter table public.password_requests enable row level security;
+
+drop policy if exists password_requests_insert_own on public.password_requests;
+create policy password_requests_insert_own on public.password_requests
+  for insert to authenticated with check (auth.uid() = user_id);
+
+drop policy if exists password_requests_select_own on public.password_requests;
+create policy password_requests_select_own on public.password_requests
+  for select to authenticated using (auth.uid() = user_id);
+
+-- 2) 用户提交申请：每人同时只允许一条待处理申请
+create or replace function public.request_password_change(p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if auth.uid() is null then raise exception '请先登录'; end if;
+  if exists (
+    select 1 from public.password_requests
+    where user_id = auth.uid() and status = 'pending'
+  ) then
+    raise exception '已有待处理申请，请等待站长处理';
+  end if;
+
+  insert into public.password_requests (user_id, reason)
+  values (auth.uid(), left(coalesce(p_reason, ''), 500));
+end;
+$$;
+
+grant execute on function public.request_password_change(text) to authenticated;
+
+-- 3) 站长读取申请列表
+create or replace function public.admin_list_password_requests()
+returns table (
+  id uuid, user_id uuid, uid bigint, nickname text, email text,
+  reason text, status text, created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.is_site_owner() then raise exception '无权限'; end if;
+  return query
+    select r.id::uuid,
+           r.user_id::uuid,
+           p.uid::bigint,
+           p.nickname::text,
+           u.email::text,
+           r.reason::text,
+           r.status::text,
+           r.created_at::timestamptz
+    from public.password_requests r
+    left join public.profiles p on p.id = r.user_id
+    left join auth.users u on u.id = r.user_id
+    order by case when r.status = 'pending' then 0 else 1 end, r.created_at desc;
+end;
+$$;
+
+grant execute on function public.admin_list_password_requests() to authenticated;
+
+-- 4) 站长标记处理结果（真正的密码重置在 Supabase Auth 后台完成）
+create or replace function public.admin_update_password_request(p_id uuid, p_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.is_site_owner() then raise exception '无权限'; end if;
+  if p_status not in ('done', 'rejected') then raise exception '状态无效'; end if;
+
+  update public.password_requests
+     set status = p_status, reviewed_at = now()
+   where id = p_id and status = 'pending';
+end;
+$$;
+
+grant execute on function public.admin_update_password_request(uuid, text) to authenticated;
+
+notify pgrst, 'reload schema';
