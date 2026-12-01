@@ -200,11 +200,11 @@
         }
 
         async function loadData() {
-            if (!sb) { listEl.innerHTML = '<div class="empty">Supabase 未加载，请刷新重试</div>'; return; }
+            if (!sb) { listEl.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>'; return; }
             const fn = view === "rank" ? "public_leaderboard" : "public_user_directory";
             const { data, error } = await sb.rpc(fn);
             if (error) {
-                listEl.innerHTML = '<div class="empty">加载失败：' + esc(error.message) + '<br>请先执行 supabase-public.sql</div>';
+                listEl.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>';
                 return;
             }
             all = data || [];
