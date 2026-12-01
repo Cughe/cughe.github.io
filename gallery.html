@@ -349,7 +349,7 @@
                 .select("id, user_id, nickname, image_url, storage_path, created_at")
                 .order("created_at", { ascending: false });
             if (error) {
-                emptyEl.textContent = "图片加载失败：" + error.message;
+                emptyEl.textContent = "未连接到服务器，请检查网络";
                 emptyEl.classList.remove("hidden");
                 return;
             }
@@ -412,7 +412,7 @@
                     }
                     const { error } = await query;
                     if (error) {
-                        toast("操作失败：" + error.message);
+                        toast("未连接到服务器，请检查网络");
                         btn.disabled = false;
                         return;
                     }
@@ -484,7 +484,7 @@
             if (dbErr) {
                 // 数据库写入失败（如超过 3 张的 trigger 拦截）→ 回滚删掉刚传的文件
                 await sb.storage.from(BUCKET).remove([path]);
-                toast(dbErr.message || "保存失败");
+                toast("未连接到服务器，请检查网络");
             } else {
                 toast("上传成功");
             }
