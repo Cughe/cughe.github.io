@@ -356,7 +356,7 @@
                 err = res.error;
             }
             if (err) {
-                dmUsers.innerHTML = '<div class="dm-tip" style="padding:14px">用户列表加载失败：' + err.message + '</div>';
+                dmUsers.innerHTML = '<div class="dm-tip" style="padding:14px">未连接到服务器，请检查网络</div>';
                 return;
             }
             dmUsers.innerHTML = "";
@@ -407,7 +407,7 @@
                 .or("and(sender_id.eq." + currentUser.id + ",receiver_id.eq." + dmPeer.id + "),and(sender_id.eq." + dmPeer.id + ",receiver_id.eq." + currentUser.id + ")")
                 .order("created_at", { ascending: true });
             if (error) {
-                dmMessages.innerHTML = '<div class="dm-empty">消息加载失败：' + error.message + '</div>';
+                dmMessages.innerHTML = '<div class="dm-empty">未连接到服务器，请检查网络</div>';
                 return;
             }
             dmMessages.innerHTML = "";
