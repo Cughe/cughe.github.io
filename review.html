@@ -160,7 +160,7 @@
                 .select("id, title, category, summary, content, author_name, author_email, created_at")
                 .eq("status", "pending").order("created_at", { ascending: true });
             const list = document.getElementById("list");
-            if (error) { list.innerHTML = '<div class="empty">读取失败：' + esc(error.message) + '<br>请确认数据表已创建。</div>'; return; }
+            if (error) { list.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>'; return; }
             if (!rows || !rows.length) { list.innerHTML = '<div class="empty">暂无待审核的稿件 ✓</div>'; return; }
             list.innerHTML = "";
             rows.forEach(row => {
@@ -184,7 +184,7 @@
                 const id = this.getAttribute("data-id"), act = this.getAttribute("data-act");
                 this.disabled = true;
                 const { error } = await sb.from("submissions").update({ status: act, reviewed_at: new Date().toISOString() }).eq("id", id);
-                if (error) { toast("操作失败：" + error.message); this.disabled = false; }
+                if (error) { toast("未连接到服务器，请检查网络"); this.disabled = false; }
                 else { toast(act === "approved" ? "已通过，文章已上线" : "已拒绝"); this.closest(".box").remove();
                     if (!document.querySelector("#list .box")) document.getElementById("list").innerHTML = '<div class="empty">暂无待审核的稿件 ✓</div>'; }
             }));
