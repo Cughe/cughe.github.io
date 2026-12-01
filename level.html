@@ -522,7 +522,7 @@
                 .eq("status", "pending")
                 .order("created_at", { ascending: false });
             if (error) {
-                reqList.innerHTML = '<div class="empty">加载失败：' + error.message + '</div>';
+                reqList.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>';
                 return;
             }
             if (!data || !data.length) {
@@ -555,7 +555,7 @@
                     const id = btn.getAttribute("data-id");
                     const ok = btn.getAttribute("data-ok") === "1";
                     const { error } = await sb.rpc("approve_title", { p_id: id, p_approve: ok });
-                    if (error) { toast("操作失败：" + error.message); return; }
+                    if (error) { toast("未连接到服务器，请检查网络"); return; }
                     toast(ok ? "已通过" : "已拒绝");
                     await loadRequests();
                     await loadMyProfile();
