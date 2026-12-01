@@ -97,7 +97,7 @@ as $$
 begin
   if not public.is_site_owner() then raise exception '无权限'; end if;
   return query
-    select p.id, p.uid, p.nickname, u.email, p.avatar_url
+    select p.id::uuid, p.uid::bigint, p.nickname::text, u.email::text, p.avatar_url::text
     from public.profiles p
     join auth.users u on u.id = p.id
     where q is null or q = ''
@@ -118,7 +118,8 @@ as $$
 begin
   if not public.is_site_owner() then raise exception '无权限'; end if;
   return query
-    select up.user_id, p.nickname, u.email, up.permission, up.created_at
+    select up.user_id::uuid, p.nickname::text, u.email::text,
+           up.permission::text, up.created_at::timestamptz
     from public.user_permissions up
     left join public.profiles p on p.id = up.user_id
     left join auth.users u on u.id = up.user_id
