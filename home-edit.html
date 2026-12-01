@@ -210,8 +210,8 @@
             setMsg("");
             const { data, error } = await sb.from("home_content")
                 .select("notice, nav").eq("id", "main").maybeSingle();
-            if (error) { setMsg("读取失败：" + error.message, "error"); return; }
-            if (!data) { setMsg("未找到首页内容记录，请先执行 supabase-permissions.sql", "error"); return; }
+            if (error) { setMsg("未连接到服务器，请检查网络", "error"); return; }
+            if (!data) { setMsg("未连接到服务器，请检查网络", "error"); return; }
             fillForm(data.nav, data.notice);
         }
 
@@ -226,14 +226,14 @@
                 if (error) throw error;
                 setMsg("已保存，返回首页即可看到更新", "success");
             } catch (err) {
-                setMsg(err.message || "保存失败", "error");
+                setMsg("未连接到服务器，请检查网络", "error");
             } finally {
                 saveBtn.disabled = false;
             }
         });
 
         (async function init() {
-            if (!sb) { deniedBox.textContent = "Supabase 未加载，请刷新重试"; deniedBox.classList.remove("hidden"); return; }
+            if (!sb) { deniedBox.textContent = "未连接到服务器，请检查网络"; deniedBox.classList.remove("hidden"); return; }
             const { data } = await sb.auth.getSession();
             const user = data.session && data.session.user;
             if (!user) {
@@ -244,7 +244,7 @@
             accountBtn.textContent = user.email ? user.email.split("@")[0] : "个人中心";
             const { data: perms, error } = await sb.rpc("my_permissions");
             if (error || !Array.isArray(perms) || !perms.includes("home_editor")) {
-                deniedBox.textContent = error ? "权限检查失败：" + error.message : "你没有首页编辑权限，请联系站长授予。";
+                deniedBox.textContent = error ? "未连接到服务器，请检查网络" : "你没有首页编辑权限，请联系站长授予。";
                 deniedBox.classList.remove("hidden");
                 return;
             }
