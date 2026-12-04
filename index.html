@@ -109,9 +109,13 @@
         <div class="win-body">
             <div class="logo-wrap">
                 <svg class="logo-svg" viewBox="0 0 76 108" aria-hidden="true">
-                    <!-- 两段 1/4 圆弧拼成 S：上弧从右上到左中，下弧从左中到右下 -->
-                    <path d="M56 10 A44 44 0 0 0 12 54 A44 44 0 0 1 56 98"
+                    <!-- 台风形：上弧 + 下弧 + 中间连接线（均用圆弧） -->
+                    <path d="M73 6 A57 57 0 0 0 3 42"
                           fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M3 42 A42 42 0 0 1 70 76 A42 42 0 0 1 6 106"
+                          fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M3 42 L70 76"
+                          fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round"/>
                 </svg>
                 <div class="brand-tag">清醒 · 逻辑 · 真情</div>
                 <div class="brand-name">Q的网站</div>
