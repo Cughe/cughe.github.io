@@ -89,6 +89,20 @@
     const MSG = "未连接到服务器，请检查网络";
     const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
     const keyMap = { about:'我们', join:'加入我们', howto:'如何投稿', intro:'本站说明' };
+    const DEFAULT_PAGES = {
+        howto: [
+            '## 如何投稿',
+            '',
+            '1. 先登录。没有账号？[前往登录](login.html)。',
+            '2. 打开 [投稿](submit.html)。',
+            '3. 填写标题和正文；分类、署名、简介可留空。',
+            '   - 分类默认「投稿」',
+            '   - 署名留空则使用你的昵称',
+            '   - 简介留空则显示默认提示',
+            '4. 提交后进入审核。通过后文章自动出现在 [作品](article.html)；未通过可修改后重投。',
+            '5. 作者可在作品页修改或删除自己的文章。'
+        ].join('\n')
+    };
     const params = new URLSearchParams(location.search);
     const key = keyMap[params.get('key')] ? params.get('key') : 'about';
     document.getElementById('pageTitle').innerHTML = '<span class="qttf">' + keyMap[key] + '</span>';
@@ -101,11 +115,13 @@
         const { data, error } = await sb.rpc('get_page', { p_key: key });
         if (error) { document.getElementById('mdBody').textContent = MSG; return; }
         const row = (data && data[0]) || { content:'', editor_uid:null };
-        document.getElementById('mdBody').innerHTML = row.content && row.content.trim()
-            ? window.MD.render(row.content)
+        const stored = row.content || '';
+        const content = stored.trim() ? stored : (DEFAULT_PAGES[key] || '');
+        document.getElementById('mdBody').innerHTML = content.trim()
+            ? window.MD.render(content)
             : '<div class="empty">暂无内容</div>';
         document.getElementById('editorUid').textContent = row.editor_uid ? ('#' + row.editor_uid) : '—';
-        document.getElementById('mdInput').value = row.content || '';
+        document.getElementById('mdInput').value = content;
 
         const { data: s } = await sb.auth.getSession();
         const user = s.session && s.session.user;
