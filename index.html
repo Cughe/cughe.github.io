@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+    <script src="route.js"></script>
 <!--    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">-->
     <meta charset="utf-8">
     <title>Q 的网站</title>
@@ -8,680 +9,216 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
-        /* ========== 本地字体引入（与本文件同目录） ========== */
-        /* 字体只应用于 class="qttf" 的 div，用法：<div class="qttf">文字</div> */
         @font-face {
             font-family: "iasans";
             src: url("ia-11152edit.ttf") format("truetype");
             font-display: swap;
         }
-
-        /* ========== 主题变量：清新简约 ========== */
         :root {
-            --bg: #f5f9f7;            /* 页面底色：极浅的薄荷白 */
-            --card: #ffffff;          /* 卡片底色 */
-            --border: #e4efea;        /* 浅灰绿描边 */
-            --text: #3b4a45;          /* 正文 */
-            --text-strong: #24352f;   /* 标题 */
-            --text-sub: #8fa39c;      /* 次要信息 */
-            --accent: #46b39a;        /* 主题色：清新薄荷绿 */
-            --accent-deep: #2e8a76;   /* 深一档的主题色 */
-            --accent-soft: #eaf6f2;   /* 主题色浅底 */
-            --code-bg: #f4f8f6;       /* 代码块浅底 */
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+            --code-bg: #f4f8f6;
         }
-
-        /* ========== 全局重置与基础配置 ========== */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        /* 正文默认使用系统字体，保证阅读舒适 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
-            background: var(--bg);
-            min-height: 100vh;
-            padding: 24px 16px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            color: var(--text);
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text);
         }
+        .qttf { font-family: "iasans", "Microsoft YaHei", "PingFang SC", sans-serif; }
+        ::selection { background: rgba(70, 179, 154, 0.18); }
 
-        /* 自定义 TTF 字体：只通过 <div class="qttf"> 使用，不全局套用 */
-        .qttf {
-            font-family: "iasans", "Microsoft YaHei", "PingFang SC", sans-serif;
+        /* ===== 窗口外框 ===== */
+        .window {
+            width: 100%; max-width: 640px; background: var(--card);
+            border: 1px solid var(--border); border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(60, 110, 95, 0.1);
+            overflow: hidden; margin: 10px 0 24px;
         }
-
-        ::selection {
-            background: rgba(70, 179, 154, 0.18);
+        .titlebar {
+            display: flex; align-items: center; gap: 10px;
+            background: #eef5f1; border-bottom: 1px solid var(--border);
+            padding: 8px 12px; font-size: 12px; color: var(--text-sub);
         }
+        .titlebar .site { font-family: Consolas, monospace; color: var(--accent-deep); font-weight: 600; }
+        .titlebar .sep { flex: 1; text-align: center; font-size: 12px; color: #6d837b; letter-spacing: 1px; }
+        .win-ctl { display: flex; gap: 5px; }
+        .win-ctl i { display: block; width: 13px; height: 13px; border: 1px solid #c4d8cf; border-radius: 2px; }
 
-        /* ========== 站点头部 ========== */
-        header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 20px;
-            font-weight: 600;
-            letter-spacing: 6px;
-            color: var(--text-strong);
-            margin: 26px 0 22px;
-        }
+        .win-body { padding: 34px 34px 30px; }
 
-        /* 头部前的小圆点，一点清新的点缀 */
-        header::before {
-            content: "";
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--accent);
-        }
+        /* ===== Logo ===== */
+        .logo-wrap { text-align: center; margin-bottom: 8px; }
+        .logo-svg { width: 76px; height: 108px; margin: 0 auto 10px; display: block; }
+        .brand-tag { font-size: 13px; color: var(--text-sub); letter-spacing: 4px; margin-bottom: 4px; }
+        .brand-name { font-size: 26px; font-weight: 700; color: var(--text-strong); letter-spacing: 3px; }
 
-        /* 头部账号按钮（登录 / 主页） */
-        .account-btn {
-            position: relative;
-            font-size: 13px;
-            font-weight: 400;
-            letter-spacing: 0;
-            color: #ffffff;
-            background: var(--accent);
-            text-decoration: none;
-            padding: 6px 16px;
-            border-radius: 999px;
-            margin-left: 14px;
-            transition: all 0.25s ease;
-        }
-
-        .account-btn:hover {
-            background: var(--accent-deep);
-            transform: translateY(-1px);
-        }
-
-        /* 未读私信红点 */
-        .account-dot {
-            position: absolute;
-            top: -3px;
-            right: -3px;
-            width: 10px;
-            height: 10px;
-            background: #e05a4f;
-            border: 2px solid var(--bg);
-            border-radius: 50%;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        /* ========== 顶部站点导航：分栏目 ========== */
-        .nav-board {
-            width: 100%;
-            max-width: 780px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
-            padding: 20px 24px;
-            margin-bottom: 20px;
-        }
-
-        .nav-board-title {
-            font-size: 13px;
-            color: var(--text-sub);
-            letter-spacing: 2px;
-            margin-bottom: 16px;
-        }
-
-        .home-notice {
-            font-size: 14px;
-            line-height: 1.8;
-            color: var(--accent-deep);
-            background: var(--accent-soft);
-            border-radius: 10px;
-            padding: 10px 14px;
-            margin-bottom: 16px;
-        }
-
-        .nav-grid {
+        /* ===== 主入口 ===== */
+        .entry-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 14px;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px; margin: 30px 0 8px; align-items: stretch;
         }
-
-        .nav-col {
-            background: var(--accent-soft);
-            border-radius: 12px;
-            padding: 14px 16px;
+        .entry {
+            display: flex; align-items: center; justify-content: center;
+            text-decoration: none; font-weight: 700; color: var(--text-strong);
+            border: 1.5px solid var(--accent); border-radius: 8px;
+            background: var(--card); transition: all .25s ease; text-align: center;
         }
-
-        .nav-col h3 {
-            font-size: 14px;
-            color: var(--accent-deep);
-            font-weight: 600;
-            margin-bottom: 8px;
+        .entry:hover { background: var(--accent); color: #fff; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(70,179,154,.28); }
+        .entry.small { font-size: 15px; padding: 12px 0; }
+        .entry.big { font-size: 30px; letter-spacing: 6px; padding: 26px 0; }
+        .entry.login { font-size: 16px; padding: 12px 0; }
+        .entry-mid {
+            grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 20px;
+            align-items: center; justify-content: center; padding: 4px 0;
         }
+        .entry-mid a { font-size: 14px; color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
+        .entry-mid a:hover { color: var(--accent); }
+        .account-dot { display: inline-block; width: 8px; height: 8px; background: #e05a4f; border-radius: 50%; margin-left: 3px; vertical-align: top; }
+        .account-dot.hidden { display: none; }
 
-        .nav-col a {
-            display: block;
-            color: var(--text);
-            text-decoration: none;
-            font-size: 14px;
-            line-height: 2;
-            transition: all 0.2s ease;
-        }
+        /* ===== 内容区 ===== */
+        .section { margin-top: 34px; }
+        .section-title { font-size: 18px; font-weight: 700; color: var(--text-strong); margin-bottom: 14px; letter-spacing: 1px; }
+        .notice-item { border-left: 3px solid var(--accent); background: var(--accent-soft);
+            border-radius: 0 10px 10px 0; padding: 12px 16px; margin-bottom: 10px; }
+        .notice-item .time { font-size: 11.5px; color: var(--text-sub); font-family: Consolas, monospace; margin-bottom: 4px; }
+        .notice-item .text { font-size: 14px; line-height: 1.7; color: var(--text); }
+        .md-body { font-size: 14.5px; line-height: 1.9; color: var(--text); word-break: break-word; }
+        .md-body h1,.md-body h2,.md-body h3 { color: var(--text-strong); margin: 18px 0 8px; }
+        .md-body h1 { font-size: 20px; } .md-body h2 { font-size: 17px; } .md-body h3 { font-size: 15px; }
+        .md-body p { margin-bottom: 12px; }
+        .md-body a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px solid rgba(70,179,154,.4); }
+        .md-body code { background: var(--accent-soft); color: var(--accent-deep); padding: 2px 6px; border-radius: 6px; font-family: Consolas, monospace; }
+        .md-body blockquote { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; border-radius: 0 8px 8px 0; }
+        .md-body ul,.md-body ol { padding-left: 1.5em; margin: 12px 0; }
+        .md-body li { margin-bottom: 5px; }
+        .md-body hr { border: none; border-top: 1px dashed var(--border); margin: 18px 0; }
+        .md-body img { max-width: 100%; border-radius: 8px; }
+        .muted { color: var(--text-sub); font-size: 13px; }
 
-        .nav-col a:hover {
-            color: var(--accent-deep);
-            transform: translateX(2px);
-        }
-
-        .nav-note {
-            display: block;
-            color: var(--text-sub);
-            font-size: 11.5px;
-            line-height: 1.5;
-            margin-bottom: 4px;
-        }
-
-        /* ========== 主体卡片 ========== */
-        main {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
-            padding: 40px 44px;
-            width: 100%;
-            max-width: 780px;
-            margin-bottom: 24px;
-        }
-
-        /* ========== 返回按钮（胶囊形，弱化存在感） ========== */
-        .back-btn {
-            display: inline-block;
-            color: var(--accent-deep);
-            text-decoration: none;
-            font-size: 14px;
-            margin-bottom: 22px;
-            padding: 6px 14px;
-            border-radius: 999px;
-            transition: all 0.25s ease;
-        }
-
-        .back-btn:hover {
-            color: #ffffff;
-            background: var(--accent);
-        }
-
-        /* ========== 文章标题 ========== */
-        .article-title {
-            font-size: 26px;
-            color: var(--text-strong);
-            margin-bottom: 12px;
-            font-weight: 700;
-            line-height: 1.5;
-            letter-spacing: 0.5px;
-        }
-
-        /* ========== 文章信息（日期、分类、作者） ========== */
-        .article-meta {
-            font-size: 13px;
-            color: var(--text-sub);
-            margin-bottom: 28px;
-            padding-bottom: 16px;
-            border-bottom: 1px dashed var(--border);
-            letter-spacing: 0.5px;
-        }
-
-        /* ========== 文章正文 ========== */
-        .article-content {
-            font-size: 16px;
-            line-height: 1.9;
-            color: var(--text);
-        }
-
-        .article-content p {
-            margin-bottom: 18px;
-            text-align: left;
-        }
-
-        /* 一级小标题：细竖线点缀 */
-        .article-content h2 {
-            font-size: 19px;
-            font-weight: 600;
-            color: var(--text-strong);
-            margin: 34px 0 14px;
-            padding-left: 12px;
-            border-left: 3px solid var(--accent);
-            line-height: 1.4;
-        }
-
-        /* 二级小标题 */
-        .article-content h3 {
-            font-size: 16.5px;
-            font-weight: 600;
-            color: var(--text-strong);
-            margin: 24px 0 10px;
-        }
-
-        /* 正文内链接 */
-        .article-content a {
-            color: var(--accent-deep);
-            text-decoration: none;
-            border-bottom: 1px solid rgba(70, 179, 154, 0.4);
-            transition: all 0.25s ease;
-        }
-
-        .article-content a:hover {
-            color: var(--accent);
-            border-bottom-color: var(--accent);
-        }
-
-        /* 图片 */
-        .article-content img {
-            max-width: 100%;
-            border-radius: 10px;
-            margin: 24px auto;
-            display: block;
-            box-shadow: 0 4px 16px rgba(60, 110, 95, 0.08);
-        }
-
-        /* 代码块：浅色更贴合整体气质 */
-        .article-content pre {
-            background: var(--code-bg);
-            border: 1px solid var(--border);
-            color: #374740;
-            padding: 18px 20px;
-            border-radius: 10px;
-            overflow-x: auto;
-            margin: 20px 0;
-            font-family: Consolas, "Courier New", monospace;
-            font-size: 14px;
-            line-height: 1.7;
-        }
-
-        /* 行内代码 */
-        .article-content code {
-            background: var(--accent-soft);
-            color: var(--accent-deep);
-            padding: 2px 7px;
-            border-radius: 6px;
-            font-family: Consolas, "Courier New", monospace;
-            font-size: 14px;
-        }
-
-        /* 代码块内的 code 不被行内样式污染 */
-        .article-content pre code {
-            background: none;
-            color: inherit;
-            padding: 0;
-            border-radius: 0;
-            font-size: inherit;
-        }
-
-        /* 引用块 */
-        .article-content blockquote {
-            background: var(--accent-soft);
-            border-left: 3px solid var(--accent);
-            padding: 14px 18px;
-            margin: 20px 0;
-            border-radius: 0 10px 10px 0;
-            color: #4c6560;
-            font-size: 15.5px;
-        }
-
-        /* 列表 */
-        .article-content ul,
-        .article-content ol {
-            margin: 18px 0;
-            padding-left: 1.5em;
-        }
-
-        .article-content li {
-            margin-bottom: 8px;
-            line-height: 1.8;
-        }
-
-        /* 分割线 */
-        .article-content hr {
-            border: none;
-            border-top: 1px dashed var(--border);
-            margin: 28px 0;
-        }
-
-        /* ========== 底部致谢容器 ========== */
-        .link-container {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            box-shadow: 0 6px 24px rgba(60, 110, 95, 0.06);
-            padding: 26px;
-            width: 100%;
-            max-width: 780px;
-            text-align: center;
-            margin-bottom: 26px;
-
-            color: var(--text-sub);
-            font-size: 14px;
-            line-height: 1.8;
-            letter-spacing: 1px;
-        }
-
-        /* ========== 页脚 ========== */
-        footer {
-            color: #a7b5b0;
-            font-size: 12.5px;
-            margin-top: auto;
-            padding: 16px 0;
-            letter-spacing: 1px;
-        }
-
-        /* ========== 移动端适配 ========== */
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
         @media (max-width: 600px) {
-            body {
-                padding: 16px 12px;
-            }
-
-            header {
-                font-size: 17px;
-                letter-spacing: 4px;
-            }
-
-            .nav-board {
-                padding: 18px;
-            }
-
-            .nav-grid {
-                grid-template-columns: 1fr;
-                gap: 10px;
-            }
-
-            main {
-                padding: 26px 22px;
-                border-radius: 14px;
-            }
-
-            .article-title {
-                font-size: 22px;
-            }
-
-            .article-content {
-                font-size: 15.5px;
-            }
-
-            .article-content h2 {
-                font-size: 17.5px;
-            }
+            body { padding: 14px 10px; }
+            .win-body { padding: 24px 18px; }
+            .titlebar .sep { font-size: 10px; }
+            .entry.big { font-size: 24px; padding: 20px 0; }
         }
     </style>
-
-    <!-- 去天堂：返回顶部按钮 -->
     <style id="heaven-btn-style">
-        .heaven-btn {
-            position: fixed;
-            right: 20px;
-            bottom: 20px;
-            z-index: 2147483000;
-            border: 1px solid rgba(70, 179, 154, 0.35);
-            background: rgba(255, 255, 255, 0.94);
-            color: var(--accent-deep, #2e8a76);
-            font-family: inherit;
-            font-size: 13px;
-            letter-spacing: 0.5px;
-            padding: 8px 14px;
-            border-radius: 999px;
-            box-shadow: 0 6px 18px rgba(60, 110, 95, 0.12);
-            cursor: pointer;
-            backdrop-filter: blur(6px);
-            transition: all 0.25s ease;
-        }
-        .heaven-btn:hover {
-            background: var(--accent, #46b39a);
-            color: #fff;
-            transform: translateY(-2px);
-        }
-        @media (max-width: 600px) {
-            .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; }
-        }
+        .heaven-btn { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70,179,154,.35); background: rgba(255,255,255,.94); color: var(--accent-deep, #2e8a76);
+            font-family: inherit; font-size: 13px; padding: 8px 14px; border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(60,110,95,.12); cursor: pointer; }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; }
     </style>
 </head>
 <body>
-    <!-- 站点头部（可自行修改站点名） -->
-    <header>
-        <span>Q 的网站</span>
-        <!-- 账号入口：未登录显示“登录”，已登录显示昵称并进入个人主页 -->
-        <a id="accountBtn" class="account-btn" href="login.html">登录<span id="accountDot" class="account-dot hidden"></span></a>
-    </header>
-
-    <!-- 顶部站点导航：按栏目归类 -->
-    <nav class="nav-board" aria-label="站点导航">
-        <div class="nav-board-title">站点导航</div>
-        <div class="nav-grid">
-            <div class="nav-col">
-                <h3>阅读</h3>
-                <a href="article.html">文章广场</a>
-                <a href="合作书.html">合作书</a>
-                <span class="nav-note">（技术原因，一些语言未能&lt; 完整 &gt;收录）</span>
-            </div>
-            <div class="nav-col">
-                <h3>作品</h3>
-                <a href="ocean.html">Ocean 之事</a>
-                <a href="gallery.html">图片库</a>
-            </div>
-            <div class="nav-col">
-                <h3>社区</h3>
-                <a href="users.html">用户目录 / 排行榜</a>
-            </div>
+    <div class="window">
+        <div class="titlebar">
+            <span class="site">cughe.com</span>
+            <span class="sep">Q的网站 - 清醒 · 逻辑 · 真情</span>
+            <span class="win-ctl"><i></i><i></i><i></i></span>
         </div>
-    </nav>
-
-    <main>
-
-        <!-- 文章信息：日期 / 分类 / 作者（修改此处） -->
-        <div class="article-meta">
-            撰写日期：2026-11-16 · 分类：首页 · 作者：cyq111111
-        </div>
-
-        <!-- 文章正文开始（在此处编写正文） -->
-        <div class="article-content">
-            <p>Q</p>
-            <div class="qttf">
-            <p>Q q<p>
+        <div class="win-body">
+            <div class="logo-wrap">
+                <svg class="logo-svg" viewBox="0 0 76 108" aria-hidden="true">
+                    <path d="M52 8 C18 14, 12 38, 38 52 C64 66, 58 90, 24 100"
+                          fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M38 52 C22 44, 20 30, 40 24" fill="none" stroke="var(--accent-deep)" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+                </svg>
+                <div class="brand-tag">清醒 · 逻辑 · 真情</div>
+                <div class="brand-name">Q的网站</div>
             </div>
-            <h2>注：有密码？你懂的</h2>
-            <h2>一、你可以通过在网址后面加如下内容下载sth（？）</h2>
-            <p>例子：若下面写“example.exe”，则网址为Q.github.io/example.exe</p>
 
-            <h3>1.1 MC系列</h3>
-            <p>HMCL-3.14.1.exe</p>
-            <p>Campfire.exe</p>
-            <p>Plain Craft Launcher 2.exe</p>
-            <h3>1.2 字体（<div class="qttf">testabcdefg</div>） </h3>
-            <p>ia-11152edit.ttf</p>
-            <h3>1.3 qmence系列</h3>
-            <p>清醒梦（只读）.zip</p>
-            <p>皮蛋大集目录.zip</p>
-            <h2>二、代码示例</h2>
-            <p>下面是一段代码示例：</p>
-            <pre>
-// 这里是代码块
-cout << "棍母";
-                #if 0
-            my qq is 3493226164
-            cyq142857@outlook.com
-            wechat is secret!~. ask me in email is ok.
-            #endif</pre>
+            <div class="entry-grid">
+                <a class="entry small" href="users.html">社区</a>
+                <a class="entry login" id="accountBtn" href="login.html">登录<span id="accountDot" class="account-dot hidden"></span></a>
+                <a class="entry big" href="article.html">作品</a>
+                <a class="entry big" href="we.html">我们</a>
+                <div class="entry-mid">
+                    <a href="submit.html">投稿</a>
+                    <a href="we.html?key=howto">如何投稿?</a>
+                    <a href="we.html?key=join">加入我们?</a>
+                </div>
+            </div>
 
-            <p>行内代码示例：<code>console.log("test")</code>。</p>
+            <div class="section">
+                <div class="section-title">公告：</div>
+                <div id="noticeList"><div class="muted">加载中…</div></div>
+            </div>
 
-            <h2>三、引用示例</h2>
-            <blockquote>
-                说又不听，听又不懂，懂又不做，做又做错，错又不认，认又不改……此者，朽木不可雕也。
-            </blockquote>
-
-            <h2>四、列表示例</h2>
-            <ul>
-                <li>列表项 1</li>
-                <li>列表项 2</li>
-                <li>列表项 3</li>
-            </ul>
-
-            <ol>
-                <li>有序列表项 1</li>
-                <li>有序列表项 2</li>
-                <li>有序列表项 3</li>
-            </ol>
-
-            <p>文章结尾段落，总结全文内容。</p>
-            <p>这ʌ̀ʌ̀ʌ̀里有ʌ̀东ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀西吗ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀</p>
-        </div>
-        <!-- 文章正文结束 -->
-    </main>
-
-    <div class="link-container">
-        <!-- 用法示例：外包一层 <div class="qttf"> 即可使用 ia-11152edit.ttf -->
-        <div class="qttf">
-            <p>感谢阅读 · Enjoy Readingʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀ʌ̀</p>
+            <div class="section">
+                <div class="section-title">本站说明：</div>
+                <div id="introBody" class="md-body"><div class="muted">加载中…</div></div>
+            </div>
         </div>
     </div>
 
     <footer>© 2026 Q 的网站</footer>
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
 
-    <script>
-        // 自动传递 islogin=true 到所有子页面链接
-        function appendLoginParamToAllLink() {
-            const urlParams = new URLSearchParams(location.search);
-            const isLogin = urlParams.get("islogin") === "true";
-            if (!isLogin) return;
-
-            // 获取页面全部 a 标签
-            const allA = document.querySelectorAll("a");
-            allA.forEach(a => {
-                const originHref = a.getAttribute("href");
-                // 排除外部网址（luogu、xiaoziyi 等外链不追加参数）
-                if (!originHref || originHref.startsWith("http")) return;
-
-                // 拆分原有链接和已有参数
-                const hasParam = originHref.includes("?");
-                if (hasParam) {
-                    a.href = originHref + "&islogin=true";
-                } else {
-                    a.href = originHref + "?islogin=true";
-                }
-            });
-        }
-        // 页面加载执行
-        appendLoginParamToAllLink();
-    </script>
-
-    <!-- Supabase 官方 JS SDK：用于读取登录状态与昵称 -->
+    <script src="md.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        // 与 login.html 保持一致的 Supabase 项目信息
         const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
+        // 账号按钮：未登录“登录”，已登录显示昵称并带未读红点
         (async function () {
+            if (!sb) return;
             const btn = document.getElementById("accountBtn");
             const dot = document.getElementById("accountDot");
-            if (!btn || !window.supabase) return; // SDK 未加载或按钮不存在则保持默认“登录”
-            const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
             const { data } = await sb.auth.getSession();
-            const user = data.session?.user;
-            if (!user) return; // 未登录：保持“登录”
-
-            // 已登录：优先显示昵称，其次邮箱前缀（只改文字节点，保留红点）
+            const user = data.session && data.session.user;
+            if (!user) return;
             let label = user.email ? user.email.split("@")[0] : "主页";
-            const { data: profile } = await sb
-                .from("profiles")
-                .select("nickname")
-                .eq("id", user.id)
-                .maybeSingle();
+            const { data: profile } = await sb.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
             if (profile && profile.nickname) label = profile.nickname;
-            btn.firstChild.textContent = label;
+            btn.childNodes[0].nodeValue = label;
             btn.title = "进入个人主页";
-
-            // 有未读私信时显示红点
-            if (dot) {
-                async function refreshDot() {
-                    const { count } = await sb
-                        .from("messages")
-                        .select("id", { count: "exact", head: true })
-                        .eq("receiver_id", user.id)
-                        .eq("read", false);
-                    if (count > 0) dot.classList.remove("hidden");
-                    else dot.classList.add("hidden");
-                }
-                refreshDot();
-                // 实时收到新私信时也亮起红点
-                sb.channel("home-dm-" + user.id)
-                    .on("postgres_changes", {
-                        event: "INSERT", schema: "public", table: "messages",
-                        filter: "receiver_id=eq." + user.id
-                    }, refreshDot)
-                    .subscribe();
+            async function refreshDot() {
+                const { count } = await sb.from("messages").select("id", { count: "exact", head: true })
+                    .eq("receiver_id", user.id).eq("read", false);
+                if (count > 0) dot.classList.remove("hidden"); else dot.classList.add("hidden");
             }
+            refreshDot();
+            sb.channel("home-dm-" + user.id)
+                .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "receiver_id=eq." + user.id }, refreshDot)
+                .subscribe();
         })();
+
+        // 公告（生效期内，按时间倒序）
+        async function loadNotices() {
+            const box = document.getElementById("noticeList");
+            if (!sb) { box.innerHTML = '<div class="muted">未连接到服务器，请检查网络</div>'; return; }
+            const { data, error } = await sb.from("announcements").select("content, created_at, starts_at")
+                .order("created_at", { ascending: false }).limit(20);
+            if (error) { box.innerHTML = '<div class="muted">未连接到服务器，请检查网络</div>'; return; }
+            if (!data || !data.length) { box.innerHTML = '<div class="muted">暂无公告</div>'; return; }
+            box.innerHTML = data.map(a => {
+                const d = new Date(a.starts_at || a.created_at);
+                const t = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+                const c = String(a.content || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+                return '<div class="notice-item"><div class="time">' + t + '</div><div class="text">' + c + '</div></div>';
+            }).join("");
+        }
+
+        // 本站说明（Markdown）
+        async function loadIntro() {
+            const box = document.getElementById("introBody");
+            if (!sb) { box.innerHTML = '<div class="muted">未连接到服务器，请检查网络</div>'; return; }
+            const { data, error } = await sb.rpc("get_page", { p_key: "intro" });
+            if (error) { box.innerHTML = '<div class="muted">未连接到服务器，请检查网络</div>'; return; }
+            const content = data && data[0] && data[0].content;
+            box.innerHTML = content && content.trim() ? window.MD.render(content) : '<div class="muted">暂无说明</div>';
+        }
+
+        loadNotices();
+        loadIntro();
     </script>
-
-    <script>
-        // 从数据库读取首页公告与导航；读取失败时保留上面的静态默认内容
-        (async function loadHomeContent() {
-            if (!window.supabase) return;
-            const navBoard = document.querySelector(".nav-board");
-            if (!navBoard) return;
-            const homeSb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-            const { data, error } = await homeSb.from("home_content")
-                .select("notice, nav").eq("id", "main").maybeSingle();
-            if (error || !data) return;
-
-            const isLogin = new URLSearchParams(location.search).get("islogin") === "true";
-            function safeHref(href) {
-                const h = String(href || "").trim();
-                if (!h || /^(javascript|data|vbscript):/i.test(h) || h.startsWith("//")) return null;
-                return h;
-            }
-            function withLogin(href) {
-                if (!isLogin || /^https?:/i.test(href)) return href;
-                return href + (href.includes("?") ? "&" : "?") + "islogin=true";
-            }
-
-            if (data.notice && String(data.notice).trim()) {
-                const notice = document.createElement("div");
-                notice.className = "home-notice";
-                notice.textContent = data.notice;
-                const title = navBoard.querySelector(".nav-board-title");
-                if (title) title.after(notice); else navBoard.prepend(notice);
-            }
-
-            if (Array.isArray(data.nav) && data.nav.length) {
-                const grid = navBoard.querySelector(".nav-grid");
-                if (!grid) return;
-                grid.innerHTML = "";
-                data.nav.forEach((col, idx) => {
-                    if (!col || typeof col !== "object") return;
-                    const box = document.createElement("div");
-                    box.className = "nav-col";
-                    const heading = document.createElement("h3");
-                    heading.textContent = col.title || ("栏目 " + (idx + 1));
-                    box.appendChild(heading);
-                    (Array.isArray(col.links) ? col.links : []).forEach(link => {
-                        if (!link || !link.text) return;
-                        const href = safeHref(link.href);
-                        if (!href) return;
-                        const a = document.createElement("a");
-                        a.href = withLogin(href);
-                        a.textContent = link.text;
-                        box.appendChild(a);
-                    });
-                    grid.appendChild(box);
-                });
-            }
-        })();
-    </script>
-
-    <!-- 去天堂：点击返回页面顶部 -->
-    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
 </body>
 </html>
