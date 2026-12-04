@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <meta charset="utf-8">
+    <title>我们 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @font-face { font-family: "iasans"; src: url("ia-11152edit.ttf") format("truetype"); font-display: swap; }
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text); }
+        .qttf { font-family: "iasans", "Microsoft YaHei", "PingFang SC", sans-serif; }
+        header { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600;
+            letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px; }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn { font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff; background: var(--accent);
+            text-decoration: none; padding: 6px 16px; border-radius: 999px; margin-left: 14px; transition: all .25s ease; }
+        main { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60,110,95,0.06); padding: 34px 40px; width: 100%; max-width: 820px; margin-bottom: 24px; }
+        .back-btn { display: inline-block; color: var(--accent-deep); text-decoration: none; font-size: 14px;
+            margin-bottom: 18px; padding: 6px 14px; border-radius: 999px; }
+        .page-title { font-size: 24px; color: var(--text-strong); margin-bottom: 6px; font-weight: 700; }
+        .page-sub { font-size: 12.5px; color: var(--text-sub); margin-bottom: 22px; }
+        .md-body { font-size: 15.5px; line-height: 1.9; color: var(--text); word-break: break-word; }
+        .md-body h1,.md-body h2,.md-body h3 { color: var(--text-strong); margin: 24px 0 10px; line-height: 1.4; }
+        .md-body h1 { font-size: 22px; } .md-body h2 { font-size: 19px; } .md-body h3 { font-size: 16.5px; }
+        .md-body p { margin-bottom: 14px; }
+        .md-body a { color: var(--accent-deep); text-decoration: none; border-bottom: 1px solid rgba(70,179,154,.4); }
+        .md-body code { background: var(--accent-soft); color: var(--accent-deep); padding: 2px 7px; border-radius: 6px; font-family: Consolas, monospace; font-size: 14px; }
+        .md-body blockquote { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 12px 16px; margin: 16px 0; border-radius: 0 10px 10px 0; }
+        .md-body ul,.md-body ol { padding-left: 1.5em; margin: 14px 0; }
+        .md-body li { margin-bottom: 6px; }
+        .md-body hr { border: none; border-top: 1px dashed var(--border); margin: 24px 0; }
+        .md-body img { max-width: 100%; border-radius: 10px; }
+        .editor { display: none; margin-top: 20px; }
+        .editor textarea { width: 100%; min-height: 320px; border: 1px solid var(--border); border-radius: 10px;
+            padding: 14px; font-size: 14px; line-height: 1.7; color: var(--text); resize: vertical; font-family: Consolas, monospace; }
+        .toolbar { display: flex; gap: 10px; margin-top: 12px; }
+        .btn { font-size: 13px; padding: 8px 18px; border: none; border-radius: 999px; cursor: pointer; }
+        .btn-main { color: #fff; background: var(--accent); }
+        .btn-ghost { color: var(--accent-deep); background: var(--accent-soft); }
+        .empty { text-align: center; color: var(--text-sub); padding: 40px 0; }
+        .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+            background: var(--text-strong); color: #fff; font-size: 13.5px; padding: 10px 20px;
+            border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; }
+        @media (max-width: 600px) { body { padding: 16px 12px; } main { padding: 24px 20px; } .page-title { font-size: 21px; } }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70,179,154,.35); background: rgba(255,255,255,.94); color: var(--accent-deep, #2e8a76);
+            font-family: inherit; font-size: 13px; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; }
+    </style>
+</head>
+<body>
+    <header><span>Q 的网站</span><a id="accountBtn" class="account-btn" href="login.html">登录</a></header>
+    <main>
+        <a href="/" class="back-btn">← 返回首页</a>
+        <h1 class="page-title" id="pageTitle"><span class="qttf">我们</span></h1>
+        <p class="page-sub" id="pageSub">由站内成员共同编辑 · 最后编辑者 UID：<span id="editorUid">—</span></p>
+        <div class="md-body" id="mdBody"><div class="empty">加载中…</div></div>
+        <div class="editor" id="editor">
+            <textarea id="mdInput" placeholder="使用 Markdown 编辑；[文字](链接) 可创建本站链接"></textarea>
+            <div class="toolbar">
+                <button class="btn btn-main" id="saveBtn">保存</button>
+                <button class="btn btn-ghost" id="cancelBtn">取消</button>
+            </div>
+        </div>
+    </main>
+    <footer>© 2026 Q 的网站</footer>
+    <div class="toast" id="toast"></div>
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+
+    <script src="md.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+    const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+    const MSG = "未连接到服务器，请检查网络";
+    const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const keyMap = { about:'我们', join:'加入我们', howto:'如何投稿', intro:'本站说明' };
+    const params = new URLSearchParams(location.search);
+    const key = keyMap[params.get('key')] ? params.get('key') : 'about';
+    document.getElementById('pageTitle').innerHTML = '<span class="qttf">' + keyMap[key] + '</span>';
+
+    function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
+
+    let canEdit = false;
+    async function load() {
+        if (!sb) { document.getElementById('mdBody').textContent = MSG; return; }
+        const { data, error } = await sb.rpc('get_page', { p_key: key });
+        if (error) { document.getElementById('mdBody').textContent = MSG; return; }
+        const row = (data && data[0]) || { content:'', editor_uid:null };
+        document.getElementById('mdBody').innerHTML = row.content && row.content.trim()
+            ? window.MD.render(row.content)
+            : '<div class="empty">暂无内容</div>';
+        document.getElementById('editorUid').textContent = row.editor_uid ? ('#' + row.editor_uid) : '—';
+        document.getElementById('mdInput').value = row.content || '';
+
+        const { data: s } = await sb.auth.getSession();
+        const user = s.session && s.session.user;
+        const btn = document.getElementById('accountBtn');
+        if (user) {
+            const { data: pr } = await sb.from('profiles').select('nickname').eq('id', user.id).maybeSingle();
+            btn.textContent = (pr && pr.nickname) || (user.email ? user.email.split('@')[0] : '主页');
+            const { data: perms } = await sb.rpc('my_permissions');
+            canEdit = Array.isArray(perms) && perms.indexOf('home_editor') >= 0;
+        }
+        if (canEdit) {
+            document.getElementById('pageSub').insertAdjacentHTML('beforeend',
+                ' · <a href="#" id="editLink" style="color:var(--accent-deep)">编辑</a>');
+            document.getElementById('editLink').addEventListener('click', function(e){
+                e.preventDefault();
+                document.getElementById('editor').style.display = 'block';
+                document.getElementById('mdBody').style.display = 'none';
+            });
+        }
+    }
+    document.getElementById('cancelBtn').addEventListener('click', function(){
+        document.getElementById('editor').style.display = 'none';
+        document.getElementById('mdBody').style.display = 'block';
+    });
+    document.getElementById('saveBtn').addEventListener('click', async function(){
+        if (!sb) return toast(MSG);
+        const content = document.getElementById('mdInput').value;
+        const { error } = await sb.rpc('admin_save_page', { p_key: key, p_content: content });
+        if (error) return toast(MSG);
+        toast('已保存');
+        document.getElementById('editor').style.display = 'none';
+        document.getElementById('mdBody').style.display = 'block';
+        await load();
+    });
+    load();
+    </script>
+</body>
+</html>
