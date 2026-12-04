@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <meta charset="utf-8">
+    <title>收藏夹 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @font-face { font-family:"iasans"; src:url("ia-11152edit.ttf") format("truetype"); font-display:swap; }
+        :root { --bg:#f5f9f7; --card:#fff; --border:#e4efea; --text:#3b4a45; --text-strong:#24352f;
+            --text-sub:#8fa39c; --accent:#46b39a; --accent-deep:#2e8a76; --accent-soft:#eaf6f2; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; background:var(--bg); min-height:100vh;
+            padding:24px 16px; display:flex; flex-direction:column; align-items:center; color:var(--text); }
+        .qttf { font-family:"iasans","Microsoft YaHei","PingFang SC",sans-serif; }
+        header { display:flex; align-items:center; gap:10px; font-size:20px; font-weight:600; letter-spacing:6px;
+            color:var(--text-strong); margin:26px 0 22px; }
+        header::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+        main { background:var(--card); border:1px solid var(--border); border-radius:16px;
+            box-shadow:0 6px 24px rgba(60,110,95,.06); padding:34px 40px; width:100%; max-width:820px; margin-bottom:24px; }
+        .back-btn { color:var(--accent-deep); text-decoration:none; font-size:14px; display:inline-block; margin-bottom:18px; }
+        .page-title { font-size:24px; color:var(--text-strong); font-weight:700; margin-bottom:6px; }
+        .page-sub { font-size:13px; color:var(--text-sub); margin-bottom:24px; }
+        .item { border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:12px; background:#fbfdfc; }
+        .item a { font-size:16px; color:var(--accent-deep); text-decoration:none; font-weight:600; }
+        .item a:hover { text-decoration:underline; }
+        .item .meta { font-size:12px; color:var(--text-sub); margin-top:6px; }
+        .empty { text-align:center; color:var(--text-sub); padding:50px 0; font-size:14px; }
+        footer { color:#a7b5b0; font-size:12.5px; margin-top:auto; padding:16px 0; }
+        @media(max-width:600px){ body{padding:16px 12px;} main{padding:24px 20px;} }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn { position:fixed; right:20px; bottom:20px; z-index:2147483000; border:1px solid rgba(70,179,154,.35);
+            background:rgba(255,255,255,.94); color:var(--accent-deep,#2e8a76); font-family:inherit; font-size:13px;
+            padding:8px 14px; border-radius:999px; cursor:pointer; }
+        .heaven-btn:hover { background:var(--accent,#46b39a); color:#fff; }
+    </style>
+</head>
+<body>
+    <header><span>Q 的网站</span></header>
+    <main>
+        <a href="login.html" class="back-btn">← 返回个人中心</a>
+        <h1 class="page-title"><span class="qttf">收藏夹</span></h1>
+        <p class="page-sub">你收藏的文章都在这里</p>
+        <div id="list"><div class="empty">加载中…</div></div>
+    </main>
+    <footer>© 2026 Q 的网站</footer>
+    <button type="button" class="heaven-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+    const URL_="https://qaqaeijbozwtlvxgckaz.supabase.co", KEY="sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+    const MSG="未连接到服务器，请检查网络";
+    const sb = window.supabase ? supabase.createClient(URL_, KEY) : null;
+    const list = document.getElementById('list');
+    function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+    async function load(){
+        if(!sb){list.innerHTML='<div class="empty">'+MSG+'</div>';return;}
+        const {data:s} = await sb.auth.getSession();
+        if(!s.session){list.innerHTML='<div class="empty">请先登录</div>';return;}
+        const {data,error} = await sb.from('post_reactions').select('post_id, created_at').eq('user_id', s.session.user.id).eq('kind','favorite').order('created_at',{ascending:false});
+        if(error){list.innerHTML='<div class="empty">'+MSG+'</div>';return;}
+        if(!data.length){list.innerHTML='<div class="empty">还没有收藏任何文章</div>';return;}
+        // 尝试批量取标题
+        const ids = data.map(x=>x.post_id);
+        const {data:subs} = await sb.from('submissions').select('id,title,author_name').in('id', ids.filter(id=>/^[0-9a-f-]{36}$/i.test(id)));
+        const map = {}; (subs||[]).forEach(s=>map[s.id]=s);
+        list.innerHTML = data.map(x=>{
+            const info = map[x.post_id];
+            const title = info ? info.title : (x.post_id.indexOf('static:')===0 ? x.post_id.slice(7) : x.post_id);
+            const href = info ? ('article/view.html?id='+encodeURIComponent(x.post_id)) : '#';
+            return '<div class="item"><a href="'+href+'">'+esc(title)+'</a><div class="meta">'+(info&&info.author_name?esc(info.author_name)+' · ':'')+'收藏于 '+new Date(x.created_at).toLocaleDateString()+'</div></div>';
+        }).join('');
+    }
+    load();
+    </script>
+</body>
+</html>
