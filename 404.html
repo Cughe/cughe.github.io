@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+    <script src="route.js"></script>
     <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
     <meta charset="utf-8">
     <title>404 - Q 的网站</title>
@@ -202,6 +203,9 @@
                 animation: none;
             }
         }
+
+        /* 回退加载期间先隐藏 404 界面，避免闪烁 */
+        body[data-pending] { visibility: hidden; }
     </style>
 
     <!-- 去天堂：返回顶部按钮 -->
@@ -234,7 +238,25 @@
         }
     </style>
 </head>
-<body>
+<body data-pending>
+    <!-- 无后缀地址回退：/login → /login.html，加载后由 route.js 再把 .html 从地址栏抹掉 -->
+    <script>
+    (function () {
+        var ROUTES = [
+            'index','404','合作书','ocean','article','submit','review','profile',
+            'gallery','level','users','message','login','admin','home-edit','password','we',
+            'article/1','article/2','article/3','article/view'
+        ];
+        var p = decodeURIComponent(location.pathname || '').replace(/^\/+|\/+$/g, '');
+        var suffix = location.search + location.hash;
+        if (!p) { document.body.removeAttribute('data-pending'); return; }
+        if (/\.[a-z0-9]+$/i.test(p)) { document.body.removeAttribute('data-pending'); return; }
+        var hit = ROUTES.filter(function (r) { return r.toLowerCase() === p.toLowerCase(); })[0];
+        if (!hit) { document.body.removeAttribute('data-pending'); return; }
+        location.replace('/' + hit + '.html' + suffix);
+    })();
+    </script>
+
     <!-- 站点头部（可自行修改站点名） -->
     <header>Q 的网站</header>
 
