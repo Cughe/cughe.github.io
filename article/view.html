@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+    <script src="route.js"></script>
     <meta charset="utf-8">
     <title>文章 - Q 的网站</title>
     <meta name="referrer" content="no-referrer">
@@ -34,6 +35,11 @@
         .article-meta { font-size: 13px; color: var(--text-sub); margin-bottom: 28px; padding-bottom: 16px;
             border-bottom: 1px dashed var(--border); letter-spacing: .5px; }
         .article-content { font-size: 16px; line-height: 1.9; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+        .react-bar { display:flex; gap:12px; margin-top:32px; padding-top:20px; border-top:1px dashed var(--border); }
+        .react-btn { font-size:13.5px; font-family:inherit; padding:8px 18px; border-radius:999px; cursor:pointer;
+            border:1px solid var(--border); background:#fbfdfc; color:var(--text); transition:all .2s ease; }
+        .react-btn:hover { border-color:var(--accent); color:var(--accent-deep); }
+        .react-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); }
         .link-container { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
             box-shadow: 0 6px 24px rgba(60,110,95,0.06); padding: 26px; width: 100%; max-width: 780px;
             text-align: center; margin-bottom: 26px; color: var(--text-sub); font-size: 14px; letter-spacing: 1px; }
@@ -90,6 +96,10 @@
             <h1 class="article-title"><span class="qttf" id="title"></span></h1>
             <div class="article-meta" id="meta"></div>
             <div class="article-content" id="content"></div>
+            <div class="react-bar">
+                <button type="button" class="react-btn" id="likeBtn">♡ 赞 <span id="likeCount">0</span></button>
+                <button type="button" class="react-btn" id="favBtn">☆ 收藏 <span id="favCount">0</span></button>
+            </div>
         </div>
         <div id="notFound" class="loading" style="display:none">文章不存在或尚未通过审核。</div>
     </main>
@@ -102,6 +112,29 @@
         const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
         const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        const MSG = "未连接到服务器，请检查网络";
+        let currentPostId = null;
+
+        async function refreshStats() {
+            if (!sb || !currentPostId) return;
+            const { data } = await sb.rpc("post_stats", { p_post_id: currentPostId });
+            if (!data || !data[0]) return;
+            const s = data[0];
+            document.getElementById("likeCount").textContent = s.likes;
+            document.getElementById("favCount").textContent = s.favorites;
+            document.getElementById("likeBtn").classList.toggle("on", !!s.my_like);
+            document.getElementById("favBtn").classList.toggle("on", !!s.my_favorite);
+        }
+        async function toggleReaction(kind) {
+            if (!sb || !currentPostId) return;
+            const { data: s } = await sb.auth.getSession();
+            if (!s.session) { location.href = "../login.html"; return; }
+            const { error } = await sb.rpc("toggle_reaction", { p_post_id: currentPostId, p_kind: kind });
+            if (error) { alert(MSG); return; }
+            await refreshStats();
+        }
+        document.getElementById("likeBtn").addEventListener("click", () => toggleReaction("like"));
+        document.getElementById("favBtn").addEventListener("click", () => toggleReaction("favorite"));
 
         (async function () {
             // 账号按钮
@@ -129,6 +162,8 @@
             document.getElementById("meta").textContent = "撰写日期：" + date + " · 分类：" + (data.category || "投稿") + " · 作者：" + who;
             document.getElementById("content").textContent = data.content || "";
             document.title = (data.title || "文章") + " - Q 的网站";
+            currentPostId = id;
+            await refreshStats();
             document.getElementById("loading").style.display = "none";
             document.getElementById("articleBox").style.display = "block";
         })();
