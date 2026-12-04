@@ -40,7 +40,7 @@
 
         /* ===== Logo ===== */
         .logo-wrap { text-align: center; margin-bottom: 8px; }
-        .logo-svg { width: 76px; height: 108px; margin: 0 auto 10px; display: block; }
+        .logo-img { height: 112px; width: auto; margin: 0 auto 10px; display: block; }
         .brand-tag { font-size: 13px; color: var(--text-sub); letter-spacing: 4px; margin-bottom: 4px; }
         .brand-name { font-size: 26px; font-weight: 700; color: var(--text-strong); letter-spacing: 3px; }
 
@@ -108,15 +108,7 @@
     <div class="window">
         <div class="win-body">
             <div class="logo-wrap">
-                <svg class="logo-svg" viewBox="0 0 76 108" aria-hidden="true">
-                    <!-- 台风形：上弧 + 下弧 + 中间连接线（均用圆弧） -->
-                    <path d="M73 6 A57 57 0 0 0 3 42"
-                          fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
-                    <path d="M3 42 A42 42 0 0 1 70 76 A42 42 0 0 1 6 106"
-                          fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
-                    <path d="M3 42 L70 76"
-                          fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round"/>
-                </svg>
+                <img class="logo-img" src="data:image/png;base64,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" alt="Q">
                 <div class="brand-tag">清醒 · 逻辑 · 真情</div>
                 <div class="brand-name">Q的网站</div>
             </div>
