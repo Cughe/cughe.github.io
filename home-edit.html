@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+    <script src="route.js"></script>
     <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
     <meta charset="utf-8">
     <title>首页编辑 - Q 的网站</title>
@@ -60,6 +61,10 @@
         .msg { min-height: 20px; font-size: 13px; line-height: 1.6; color: var(--text-sub); margin-bottom: 12px; }
         .msg.error { color: #c0392b; }
         .msg.success { color: var(--accent-deep); }
+        .req-row { display:flex; gap:12px; align-items:flex-start; padding:11px 14px; border:1px solid var(--border); border-radius:10px; background:#fbfdfc; }
+        .mini-btn { font-size:12px; font-family:inherit; padding:6px 12px; border-radius:999px; border:1px solid var(--border);
+            background:var(--bg); color:var(--text); cursor:pointer; transition:all .2s ease; }
+        .mini-btn.no { color:#b8544b; background:#fdf0ef; border-color:#f4d7d4; }
         .btn-primary {
             width: 100%; padding: 12px; font-family: inherit; font-size: 15px; color: #fff;
             background: var(--accent); border: none; border-radius: 10px; cursor: pointer; transition: all 0.25s ease;
@@ -151,8 +156,29 @@
             </div>
             <p class="hint">地址请填站内相对路径，如 <b>article.html</b>、<b>ocean.html</b>；不要填 javascript: 或外部网址。</p>
             <p id="msg" class="msg" role="status"></p>
-            <button type="button" id="saveBtn" class="btn-primary">保存首页内容</button>
-            <a href="login.html" class="btn-secondary">返回个人中心</a>
+            <button type="button" id="saveBtn" class="btn-primary">保存导航文案</button>
+
+            <div class="divider" style="margin:32px 0 24px"></div>
+
+            <div class="section-title" style="font-size:16px;font-weight:600;color:var(--text-strong);margin-bottom:12px">公告管理（带时间）</div>
+            <div class="field"><label>公告内容</label><textarea id="anContent" rows="2" placeholder="公告正文"></textarea></div>
+            <div class="field"><label>开始时间（留空=立即）</label><input id="anStart" type="datetime-local"></div>
+            <div class="field"><label>结束时间（留空=永久）</label><input id="anEnd" type="datetime-local"></div>
+            <button type="button" id="anAddBtn" class="btn-primary">添加公告</button>
+            <div id="anList" style="margin-top:16px"></div>
+            <p id="anMsg" class="msg" role="status"></p>
+
+            <div class="divider" style="margin:32px 0 24px"></div>
+
+            <div class="section-title" style="font-size:16px;font-weight:600;color:var(--text-strong);margin-bottom:12px">页面内容（Markdown）</div>
+            <p class="hint">本站说明、加入我们、如何投稿。可直接编辑公开页面 <a href="we.html" style="color:var(--accent-deep)">我们</a>。</p>
+            <div class="field"><label>本站说明（首页展示）</label><textarea id="pgIntro" rows="5" placeholder="支持 Markdown"></textarea></div>
+            <div class="field"><label>加入我们</label><textarea id="pgJoin" rows="4" placeholder="支持 Markdown"></textarea></div>
+            <div class="field"><label>如何投稿</label><textarea id="pgHowto" rows="4" placeholder="支持 Markdown"></textarea></div>
+            <button type="button" id="pgSaveBtn" class="btn-primary">保存页面内容</button>
+            <p id="pgMsg" class="msg" role="status"></p>
+
+            <a href="login.html" class="btn-secondary" style="margin-top:24px">返回个人中心</a>
         </div>
     </main>
     <footer>© 2026 Q 的网站</footer>
@@ -232,6 +258,74 @@
             }
         });
 
+        // ===== 公告管理 =====
+        const anContent = document.getElementById("anContent");
+        const anStart = document.getElementById("anStart");
+        const anEnd = document.getElementById("anEnd");
+        const anList = document.getElementById("anList");
+        const anMsg = document.getElementById("anMsg");
+        function setAnMsg(t, err) { anMsg.textContent = t || ""; anMsg.className = "msg" + (err ? " error" : ""); }
+        function isoLocal(v) {
+            if (!v) return null;
+            const d = new Date(v);
+            return isNaN(d.getTime()) ? null : d.toISOString();
+        }
+        async function loadAnnouncements() {
+            const { data, error } = await sb.rpc("admin_list_announcements");
+            if (error) { anList.innerHTML = '<div class="msg error">未连接到服务器，请检查网络</div>'; return; }
+            if (!data || !data.length) { anList.innerHTML = '<div class="hint">暂无公告</div>'; return; }
+            anList.innerHTML = data.map(a => {
+                const s = a.starts_at ? new Date(a.starts_at).toLocaleString() : "立即";
+                const e = a.ends_at ? new Date(a.ends_at).toLocaleString() : "永久";
+                return '<div class="req-row" style="margin-bottom:8px;align-items:center">' +
+                    '<div style="flex:1"><div style="font-size:13.5px;color:var(--text)">' +
+                    String(a.content).replace(/</g,"&lt;").replace(/>/g,"&gt;") + '</div>' +
+                    '<div class="hint" style="font-size:11.5px">' + s + ' → ' + e + '</div></div>' +
+                    '<button type="button" class="mini-btn no" data-an-del="' + a.id + '">删除</button></div>';
+            }).join("");
+            anList.querySelectorAll("button[data-an-del]").forEach(b => {
+                b.addEventListener("click", async () => {
+                    b.disabled = true;
+                    const { error } = await sb.rpc("admin_delete_announcement", { p_id: b.getAttribute("data-an-del") });
+                    if (error) setAnMsg("未连接到服务器，请检查网络", true);
+                    else { setAnMsg("已删除"); await loadAnnouncements(); }
+                });
+            });
+        }
+        document.getElementById("anAddBtn").addEventListener("click", async () => {
+            const content = anContent.value.trim();
+            if (!content) return setAnMsg("请填写公告内容", true);
+            setAnMsg("");
+            const { error } = await sb.rpc("admin_save_announcement", {
+                p_id: null, p_content: content,
+                p_starts_at: isoLocal(anStart.value), p_ends_at: isoLocal(anEnd.value)
+            });
+            if (error) return setAnMsg("未连接到服务器，请检查网络", true);
+            anContent.value = ""; anStart.value = ""; anEnd.value = "";
+            setAnMsg("已添加");
+            await loadAnnouncements();
+        });
+
+        // ===== 页面 Markdown =====
+        const pgIntro = document.getElementById("pgIntro");
+        const pgJoin = document.getElementById("pgJoin");
+        const pgHowto = document.getElementById("pgHowto");
+        const pgMsg = document.getElementById("pgMsg");
+        async function loadPages() {
+            for (const [key, el] of [['intro', pgIntro], ['join', pgJoin], ['howto', pgHowto]]) {
+                const { data } = await sb.rpc("get_page", { p_key: key });
+                el.value = data && data[0] ? (data[0].content || "") : "";
+            }
+        }
+        document.getElementById("pgSaveBtn").addEventListener("click", async () => {
+            pgMsg.textContent = "";
+            for (const [key, el] of [['intro', pgIntro], ['join', pgJoin], ['howto', pgHowto]]) {
+                const { error } = await sb.rpc("admin_save_page", { p_key: key, p_content: el.value });
+                if (error) { pgMsg.textContent = "未连接到服务器，请检查网络"; pgMsg.className = "msg error"; return; }
+            }
+            pgMsg.textContent = "已保存"; pgMsg.className = "msg success";
+        });
+
         (async function init() {
             if (!sb) { deniedBox.textContent = "未连接到服务器，请检查网络"; deniedBox.classList.remove("hidden"); return; }
             const { data } = await sb.auth.getSession();
@@ -250,6 +344,8 @@
             }
             editBox.classList.remove("hidden");
             await load();
+            await loadAnnouncements();
+            await loadPages();
         })();
     </script>
 
