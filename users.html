@@ -4,7 +4,7 @@
     <script src="route.js"></script>
     <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
     <meta charset="utf-8">
-    <title>用户目录 - Q 的网站</title>
+    <title>社区 - Q 的网站</title>
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -111,6 +111,19 @@
         .u-lv { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
         .empty { text-align: center; color: var(--text-sub); font-size: 14px; padding: 50px 0; }
         .hidden { display: none !important; }
+
+        /* 社区功能罗列 */
+        .func-title { font-size: 16px; font-weight: 700; color: var(--text-strong); margin: 6px 0 14px; letter-spacing: 1px; }
+        .func-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 28px; }
+        .func-card { border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 14px 16px; }
+        .func-card h3 { font-size: 13.5px; color: var(--accent-deep); margin-bottom: 8px; }
+        .func-card a, .func-card .feat-link {
+            display: block; width: 100%; text-align: left; font-family: inherit; font-size: 13px; line-height: 1.6;
+            color: var(--text); text-decoration: none; background: none; border: none; border-bottom: 1px dashed var(--border);
+            padding: 5px 0; cursor: pointer;
+        }
+        .func-card a:hover, .func-card .feat-link:hover { color: var(--accent-deep); }
+        .func-card .note { font-size: 11px; color: var(--text-sub); padding: 4px 0 0; }
         footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
         @media (max-width: 600px) {
             body { padding: 16px 12px; }
@@ -118,6 +131,7 @@
             main { padding: 26px 18px; border-radius: 14px; }
             .doc-title { font-size: 25px; }
             .u-meta { font-size: 11px; }
+            .func-groups { grid-template-columns: 1fr; }
         }
     </style>
 
@@ -158,9 +172,59 @@
     </header>
     <main>
         <a href="/" class="back-btn">← 返回首页</a>
-        <h1 class="doc-title"><span class="qttf">用户目录</span></h1>
-        <p class="doc-subtitle">浏览所有用户 · 查看等级排行榜</p>
+        <h1 class="doc-title"><span class="qttf">社区</span></h1>
+        <p class="doc-subtitle">用户目录 · 等级排行 · 全站功能</p>
         <div class="divider"></div>
+
+        <div class="func-title">功能一览</div>
+        <div class="func-groups">
+            <div class="func-card">
+                <h3>社区</h3>
+                <a href="message.html">私信 · 输入 UID / 名称搜索</a>
+                <a href="message.html">全服频道 · @ 提及跳转</a>
+                <button type="button" class="feat-link" data-go="dir">用户目录</button>
+                <button type="button" class="feat-link" data-go="rank">等级排行</button>
+                <div class="note">他人主页：不显示邮箱，同个人中心顶部；可举报</div>
+                <a href="gallery.html">图片库 · 上传图片</a>
+            </div>
+            <div class="func-card">
+                <h3>文件下载</h3>
+                <a href="Campfire.exe">Campfire.exe</a>
+                <a href="HMCL-3.14.1.exe">HMCL-3.14.1.exe</a>
+                <a href="Plain%20Craft%20Launcher%202.exe">Plain Craft Launcher 2.exe</a>
+                <a href="%E6%B8%85%E9%86%92%E6%A2%A6%EF%BC%88%E5%8F%AA%E8%AF%BB%EF%BC%89.zip">清醒梦（只读）.zip</a>
+                <a href="%E7%9A%AE%E8%9B%8B%E5%A4%A7%E9%9B%86%E7%9B%AE%E5%BD%95.zip">皮蛋大集目录.zip</a>
+            </div>
+            <div class="func-card">
+                <h3>个人中心</h3>
+                <a href="login.html">个人信息 · 安全中心</a>
+                <a href="profile.html">修改资料</a>
+                <a href="password.html">修改密码</a>
+                <a href="level.html">成长中心 · 签到 / 称号</a>
+            </div>
+            <div class="func-card">
+                <h3>作品</h3>
+                <a href="article.html">各个文章</a>
+                <a href="submit.html">投稿</a>
+                <a href="favorites.html">收藏夹</a>
+                <div class="note">作者可修改 / 删除自己的文章；登录后可点赞、收藏</div>
+            </div>
+            <div class="func-card">
+                <h3>我们</h3>
+                <a href="we.html">关于我们</a>
+                <a href="we.html?key=howto">如何投稿</a>
+                <a href="we.html?key=join">加入我们</a>
+                <a href="we.html?key=intro">本站说明</a>
+            </div>
+            <div class="func-card">
+                <h3>管理员中心</h3>
+                <a href="review.html">投稿审核</a>
+                <a href="level.html">称号审核</a>
+                <a href="admin.html">举报审核 & 惩罚中心</a>
+                <a href="admin.html">授予权限（仅站主）</a>
+                <a href="home-edit.html">公告时间戳 · 主页编辑</a>
+            </div>
+        </div>
 
         <div class="tabs">
             <button type="button" class="tab active" data-view="rank">等级排行</button>
@@ -255,6 +319,13 @@
                 document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
                 searchInput.value = "";
                 loadData();
+            });
+        });
+        document.querySelectorAll("[data-go]").forEach(b => {
+            b.addEventListener("click", () => {
+                const t = document.querySelector('.tab[data-view="' + b.dataset.go + '"]');
+                if (t) t.click();
+                document.getElementById("list").scrollIntoView({ behavior: "smooth", block: "start" });
             });
         });
         let timer = null;
