@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+    <script src="route.js"></script>
     <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
     <meta charset="utf-8">
     <title>登录</title>
@@ -300,6 +301,12 @@
             object-fit: cover;
         }
 
+        /* ========== 个人中心：称号 / 签名 / 数据 ========== */
+        .me-badges { display: flex; justify-content: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .user-bio { font-size: 13.5px; color: var(--text); line-height: 1.7; margin-top: 10px; }
+        .user-bio:empty { display: none; }
+        .me-stats { margin-top: 14px; }
+
         /* ========== 个人资料编辑 ========== */
         .profile-form {
             margin-top: 4px;
@@ -552,6 +559,16 @@
                 <div class="avatar" id="avatar">Q</div>
                 <p class="user-email" id="userEmail"></p>
                 <p class="user-id" id="userId"></p>
+                <div class="me-badges">
+                    <span class="badge-lv">LV <b id="meLevel">1</b></span>
+                    <span class="badge-title" id="meTitle">初出茅庐</span>
+                </div>
+                <p class="user-bio" id="meBio"></p>
+                <div class="public-stats me-stats">
+                    <div class="stat-item"><span class="n" id="mePoints">100</span><span class="l">积分</span></div>
+                    <div class="stat-item"><span class="n" id="meStreak">0</span><span class="l">连续签到</span></div>
+                    <div class="stat-item"><span class="n" id="meLogin">—</span><span class="l">上次登录</span></div>
+                </div>
                 <div class="uid-row" id="myUidRow">
                     UID：<span class="uid-val" id="myUid">—</span>
                     <button type="button" class="copy-btn" id="copyUidBtn">复制 UID</button>
@@ -563,7 +580,9 @@
                 <a href="profile.html" class="btn-secondary">修改资料</a>
                 <a href="password.html" class="btn-secondary">修改密码</a>
                 <a href="level.html" class="btn-secondary">成长中心</a>
+                <a href="favorites.html" class="btn-secondary">收藏夹</a>
                 <a href="users.html" class="btn-secondary">用户目录 / 排行榜</a>
+                <a href="we.html" class="btn-secondary">我们</a>
                 <a href="home-edit.html" class="btn-secondary hidden" id="homeEditBtn">首页编辑</a>
                 <a href="review.html" class="btn-secondary hidden" id="reviewBtn">投稿审核</a>
                 <a href="admin.html" class="btn-secondary hidden" id="adminBtn">权限管理</a>
@@ -589,6 +608,7 @@
                 </div>
                 <div class="public-actions">
                     <a href="message.html" class="btn-secondary" id="pubDmBtn">发私信</a>
+                    <a href="report.html" class="btn-secondary" id="pubReportBtn">举报</a>
                     <a href="login.html" class="btn-secondary">返回个人中心</a>
                 </div>
             </div>
@@ -702,11 +722,27 @@
         // 拉取当前用户的资料：头像 + 副标题个人信息（编辑已移到 profile.html）
         async function loadProfile(user) {
             if (!sb || !user) return;
+            // 记录本次登录时间（best-effort）
+            sb.rpc("touch_last_login").then(() => {}).catch(() => {});
             const { data } = await sb
                 .from("profiles")
-                .select("nickname, avatar_url, bio, uid")
+                .select("nickname, avatar_url, bio, uid, points, streak, title, last_login_at")
                 .eq("id", user.id)
                 .maybeSingle();
+            const pts = data && data.points != null ? data.points : 100;
+            const lv = levelOf(pts);
+            document.getElementById("meLevel").textContent = lv;
+            document.getElementById("meTitle").textContent = (data && data.title) || sysTitle(lv);
+            document.getElementById("mePoints").textContent = pts;
+            document.getElementById("meStreak").textContent = (data && data.streak) || 0;
+            document.getElementById("meBio").textContent = (data && data.bio) || "";
+            const lastLoginEl = document.getElementById("meLogin");
+            if (data && data.last_login_at) {
+                const d = new Date(data.last_login_at);
+                lastLoginEl.textContent = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+            } else {
+                lastLoginEl.textContent = "首次";
+            }
             if (data) {
                 myUidValue = data.uid;
                 myUidEl.textContent = data.uid != null ? String(data.uid) : "—";
@@ -833,6 +869,8 @@
             }
             // 发私信按钮带上 to 参数（对方 uuid）
             document.getElementById("pubDmBtn").href = "message.html?to=" + data.id;
+            // 举报按钮带上对方 UID
+            document.getElementById("pubReportBtn").href = "report.html?uid=" + data.uid;
             docSubtitleEl.textContent = name + " 的主页";
         }
 
