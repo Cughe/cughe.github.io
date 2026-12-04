@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+    <script src="route.js"></script>
     <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
     <meta charset="utf-8">
     <title>权限管理 - Q 的网站</title>
@@ -165,6 +166,9 @@
 
             <div class="section-title">密码重置申请</div>
             <div id="passwordReqList" class="list"><div class="empty">加载中…</div></div>
+
+            <div class="section-title">举报审核 &amp; 惩罚中心</div>
+            <div id="reportList" class="list"><div class="empty">加载中…</div></div>
         </div>
     </main>
     <div id="toast" class="toast"></div>
@@ -330,6 +334,62 @@
             });
         }
 
+        async function loadReports() {
+            const box = document.getElementById("reportList");
+            if (!box) return;
+            const { data, error } = await sb.rpc("admin_list_reports");
+            if (error) { box.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>'; return; }
+            if (!data || !data.length) { box.innerHTML = '<div class="empty">暂无举报</div>'; return; }
+            box.innerHTML = "";
+            data.forEach(r => {
+                const row = document.createElement("div");
+                row.className = "req-row";
+                const punished = r.punish_kind
+                    ? '<div class="req-reason">已惩罚：' + esc(r.punish_kind) + (r.punish_until ? ('（至 ' + fmtDate(r.punish_until) + '）') : '(永久)') + '</div>'
+                    : '';
+                row.innerHTML =
+                    '<div class="req-main">' +
+                        '<div class="req-name">被举报 UID #' + esc(r.target_uid) + '</div>' +
+                        '<div class="req-meta">举报人 #' + esc(r.reporter_uid != null ? r.reporter_uid : '—') + ' · ' + fmtDate(r.created_at) + '</div>' +
+                        '<div class="req-reason">举报内容：' + esc(r.reason) + '</div>' +
+                        punished +
+                    '</div>' +
+                    '<div class="req-actions">' +
+                        (r.status === "pending"
+                            ? '<select class="mini-btn" data-punish="' + esc(r.id) + '" style="padding:5px">' +
+                                '<option value="">不惩罚</option>' +
+                                '<option value="ban_login">限时封号</option>' +
+                                '<option value="revoke_report">撤去举报功能</option>' +
+                                '<option value="remove_content">删违规内容</option></select>' +
+                              '<button type="button" class="mini-btn ok" data-rid="' + esc(r.id) + '" data-status="handled">通过并惩罚</button>' +
+                              '<button type="button" class="mini-btn no" data-rid="' + esc(r.id) + '" data-status="rejected">驳回</button>'
+                            : '<span class="status ' + (r.status === 'handled' ? 'done' : 'rejected') + '">' +
+                                (r.status === 'handled' ? '已处理' : '已驳回') + '</span>') +
+                    '</div>';
+                box.appendChild(row);
+            });
+            box.querySelectorAll("button[data-status]").forEach(btn => {
+                btn.addEventListener("click", async () => {
+                    btn.disabled = true;
+                    const rid = btn.getAttribute("data-rid");
+                    const sel = box.querySelector('select[data-punish="' + rid + '"]');
+                    const kind = sel ? sel.value : null;
+                    let until = null;
+                    if (kind === "ban_login") {
+                        const days = window.prompt("封号天数（填数字）：", "7");
+                        if (days === null) { btn.disabled = false; return; }
+                        until = new Date(Date.now() + Math.max(1, Number(days) || 1) * 86400000).toISOString();
+                    }
+                    const { error } = await sb.rpc("admin_handle_report", {
+                        p_report_id: rid, p_status: btn.getAttribute("data-status"),
+                        p_punish_kind: kind || null, p_until_at: until
+                    });
+                    if (error) toast("未连接到服务器，请检查网络"); else toast("已处理");
+                    await loadReports();
+                });
+            });
+        }
+
         let timer = null;
         searchInput.addEventListener("input", () => {
             clearTimeout(timer);
@@ -355,6 +415,7 @@
                 adminBox.classList.remove("hidden");
                 await loadUsers();
                 await loadPasswordRequests();
+                await loadReports();
             } catch (err) {
                 deniedBox.textContent = "未连接到服务器，请检查网络";
                 deniedBox.classList.remove("hidden");
