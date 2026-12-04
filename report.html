@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <meta charset="utf-8">
+    <title>举报 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @font-face { font-family: "iasans"; src: url("ia-11152edit.ttf") format("truetype"); font-display: swap; }
+        :root { --bg:#f5f9f7; --card:#fff; --border:#e4efea; --text:#3b4a45; --text-strong:#24352f;
+            --text-sub:#8fa39c; --accent:#46b39a; --accent-deep:#2e8a76; --accent-soft:#eaf6f2; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; background:var(--bg); min-height:100vh;
+            padding:24px 16px; display:flex; flex-direction:column; align-items:center; color:var(--text); }
+        .qttf { font-family:"iasans","Microsoft YaHei","PingFang SC",sans-serif; }
+        header { display:flex; align-items:center; gap:10px; font-size:20px; font-weight:600; letter-spacing:6px;
+            color:var(--text-strong); margin:26px 0 22px; }
+        header::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+        main { background:var(--card); border:1px solid var(--border); border-radius:16px;
+            box-shadow:0 6px 24px rgba(60,110,95,.06); padding:34px 40px; width:100%; max-width:620px; margin-bottom:24px; }
+        .back-btn { color:var(--accent-deep); text-decoration:none; font-size:14px; display:inline-block; margin-bottom:18px; }
+        .page-title { font-size:24px; color:var(--text-strong); font-weight:700; margin-bottom:6px; }
+        .page-sub { font-size:13px; color:var(--text-sub); margin-bottom:24px; }
+        .field { margin-bottom:18px; }
+        .field label { display:block; font-size:13.5px; color:var(--text-strong); margin-bottom:8px; font-weight:600; }
+        .field input,.field textarea { width:100%; border:1px solid var(--border); border-radius:10px; padding:11px 13px;
+            font-size:14px; color:var(--text); font-family:inherit; background:#fbfdfc; }
+        .field textarea { min-height:130px; resize:vertical; line-height:1.7; }
+        .btn { font-size:14px; padding:10px 26px; border:none; border-radius:999px; cursor:pointer; color:#fff; background:var(--accent); }
+        .btn:hover { background:var(--accent-deep); }
+        .btn:disabled { opacity:.5; cursor:not-allowed; }
+        .msg { font-size:13.5px; margin-top:14px; min-height:20px; color:var(--accent-deep); }
+        .msg.error { color:#b8544b; }
+        footer { color:#a7b5b0; font-size:12.5px; margin-top:auto; padding:16px 0; }
+        .toast { position:fixed; bottom:26px; left:50%; transform:translateX(-50%); background:var(--text-strong);
+            color:#fff; font-size:13.5px; padding:10px 20px; border-radius:999px; opacity:0; transition:opacity .25s; pointer-events:none; }
+        .toast.show { opacity:1; }
+        @media(max-width:600px){ body{padding:16px 12px;} main{padding:24px 20px;} }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn { position:fixed; right:20px; bottom:20px; z-index:2147483000; border:1px solid rgba(70,179,154,.35);
+            background:rgba(255,255,255,.94); color:var(--accent-deep,#2e8a76); font-family:inherit; font-size:13px;
+            padding:8px 14px; border-radius:999px; cursor:pointer; }
+        .heaven-btn:hover { background:var(--accent,#46b39a); color:#fff; }
+    </style>
+</head>
+<body>
+    <header><span>Q 的网站</span></header>
+    <main>
+        <a href="/" class="back-btn">← 返回首页</a>
+        <h1 class="page-title"><span class="qttf">举报用户</span></h1>
+        <p class="page-sub">请填写被举报人的 UID 与具体位置，管理员会尽快处理。</p>
+        <div class="field">
+            <label for="uidInput">被举报人 UID</label>
+            <input id="uidInput" type="number" placeholder="例如 10001">
+        </div>
+        <div class="field">
+            <label for="reasonInput">举报何处 / 原因</label>
+            <textarea id="reasonInput" placeholder="写明在哪个页面、哪条内容，以及具体问题"></textarea>
+        </div>
+        <button id="submitBtn" class="btn">提交举报</button>
+        <p id="msg" class="msg"></p>
+    </main>
+    <footer>© 2026 Q 的网站</footer>
+    <div class="toast" id="toast"></div>
+    <button type="button" class="heaven-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+    const URL_="https://qaqaeijbozwtlvxgckaz.supabase.co", KEY="sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+    const MSG="未连接到服务器，请检查网络";
+    const sb = window.supabase ? supabase.createClient(URL_, KEY) : null;
+    const params = new URLSearchParams(location.search);
+    if (params.get('uid')) document.getElementById('uidInput').value = params.get('uid');
+    function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200);}
+    function setMsg(t,err){const e=document.getElementById('msg');e.textContent=t;e.className='msg'+(err?' error':'');}
+    document.getElementById('submitBtn').addEventListener('click', async function(){
+        const uid = Number(document.getElementById('uidInput').value.trim());
+        const reason = document.getElementById('reasonInput').value.trim();
+        if (!uid || !reason) return setMsg('请填写 UID 和举报原因', true);
+        if (!sb) return setMsg(MSG, true);
+        const { data } = await sb.auth.getSession();
+        if (!data.session) return setMsg('请先登录后再举报', true);
+        this.disabled = true;
+        const { error } = await sb.rpc('submit_report', { p_uid: uid, p_reason: reason });
+        this.disabled = false;
+        if (error) return setMsg(MSG, true);
+        toast('举报已提交');
+        setMsg('举报已提交，感谢你的反馈');
+        document.getElementById('reasonInput').value = '';
+    });
+    </script>
+</body>
+</html>
