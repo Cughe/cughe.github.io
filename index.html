@@ -36,16 +36,6 @@
             box-shadow: 0 10px 40px rgba(60, 110, 95, 0.1);
             overflow: hidden; margin: 10px 0 24px;
         }
-        .titlebar {
-            display: flex; align-items: center; gap: 10px;
-            background: #eef5f1; border-bottom: 1px solid var(--border);
-            padding: 8px 12px; font-size: 12px; color: var(--text-sub);
-        }
-        .titlebar .site { font-family: Consolas, monospace; color: var(--accent-deep); font-weight: 600; }
-        .titlebar .sep { flex: 1; text-align: center; font-size: 12px; color: #6d837b; letter-spacing: 1px; }
-        .win-ctl { display: flex; gap: 5px; }
-        .win-ctl i { display: block; width: 13px; height: 13px; border: 1px solid #c4d8cf; border-radius: 2px; }
-
         .win-body { padding: 34px 34px 30px; }
 
         /* ===== Logo ===== */
@@ -103,7 +93,6 @@
         @media (max-width: 600px) {
             body { padding: 14px 10px; }
             .win-body { padding: 24px 18px; }
-            .titlebar .sep { font-size: 10px; }
             .entry.big { font-size: 24px; padding: 20px 0; }
         }
     </style>
@@ -117,17 +106,14 @@
 </head>
 <body>
     <div class="window">
-        <div class="titlebar">
-            <span class="site">cughe.com</span>
-            <span class="sep">Q的网站 - 清醒 · 逻辑 · 真情</span>
-            <span class="win-ctl"><i></i><i></i><i></i></span>
-        </div>
         <div class="win-body">
             <div class="logo-wrap">
                 <svg class="logo-svg" viewBox="0 0 76 108" aria-hidden="true">
-                    <path d="M52 8 C18 14, 12 38, 38 52 C64 66, 58 90, 24 100"
-                          fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>
-                    <path d="M38 52 C22 44, 20 30, 40 24" fill="none" stroke="var(--accent-deep)" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+                    <!-- S 主曲线 + 中间叶形交叉线 -->
+                    <path d="M54 6 C22 12, 8 30, 16 44 C24 58, 46 56, 54 70 C62 86, 46 100, 22 102"
+                          fill="none" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M16 44 C28 40, 44 52, 54 70"
+                          fill="none" stroke="var(--accent-deep)" stroke-width="2.6" stroke-linecap="round"/>
                 </svg>
                 <div class="brand-tag">清醒 · 逻辑 · 真情</div>
                 <div class="brand-name">Q的网站</div>
