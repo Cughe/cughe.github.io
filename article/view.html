@@ -159,7 +159,7 @@
             document.getElementById("title").textContent = data.title || "未命名";
             const who = data.author_name || (data.author_email ? data.author_email.split("@")[0] : "匿名");
             const date = (data.created_at || "").slice(0, 10);
-            document.getElementById("meta").textContent = "撰写日期：" + date + " · 分类：" + (data.category || "投稿") + " · 作者：" + who;
+            document.getElementById("meta").textContent = "发布日期：" + date + " · 分类：" + (data.category || "投稿") + " · 作者：" + who;
             document.getElementById("content").textContent = data.content || "";
             document.title = (data.title || "文章") + " - Q 的网站";
             currentPostId = id;
