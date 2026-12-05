@@ -747,6 +747,8 @@
                 myUidValue = data.uid;
                 myUidEl.textContent = data.uid != null ? String(data.uid) : "—";
                 updateAvatar(data.avatar_url, data.nickname, user.email);
+                const nickname = data.nickname || (user.email ? user.email.split("@")[0] : "已登录用户");
+                userEmailEl.textContent = nickname;
                 const parts = [];
                 if (data.nickname) parts.push(data.nickname);
                 if (user.email) parts.push(user.email);
@@ -754,6 +756,7 @@
                 docSubtitleEl.textContent = parts.join(" · ") || "已登录";
             } else {
                 avatarEl.textContent = (user.email || "Q").charAt(0).toUpperCase();
+                userEmailEl.textContent = (user.email ? user.email.split("@")[0] : "已登录用户");
                 docSubtitleEl.textContent = user.email || "已登录";
             }
         }
@@ -892,9 +895,9 @@
                 userView.classList.remove("hidden");
                 docTitleEl.textContent = "个人中心";
                 dmEntry.classList.remove("hidden");
-                userEmailEl.textContent = user.email || "已登录用户";
+                userEmailEl.textContent = (user.email ? user.email.split("@")[0] : "已登录用户");
                 userIdEl.textContent = "ID: " + user.id;
-                docSubtitleEl.textContent = user.email || "已登录";
+                docSubtitleEl.textContent = (user.email ? user.email.split("@")[0] : "已登录");
                 loadProfile(user);
                 refreshPermissionLinks(user);
                 dmRefreshBadge();
