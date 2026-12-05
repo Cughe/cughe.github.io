@@ -67,7 +67,6 @@
     <main>
         <a href="/" class="back-btn">← 返回首页</a>
         <h1 class="page-title" id="pageTitle"><span class="qttf">我们</span></h1>
-        <p class="page-sub" id="pageSub">由站内成员共同编辑 · 最后编辑者 UID：<span id="editorUid">—</span></p>
         <div class="md-body" id="mdBody"><div class="empty">加载中…</div></div>
         <div class="editor" id="editor">
             <textarea id="mdInput" placeholder="使用 Markdown 编辑；[文字](链接) 可创建本站链接"></textarea>
@@ -120,7 +119,6 @@
         document.getElementById('mdBody').innerHTML = content.trim()
             ? window.MD.render(content)
             : '<div class="empty">暂无内容</div>';
-        document.getElementById('editorUid').textContent = row.editor_uid ? ('#' + row.editor_uid) : '—';
         document.getElementById('mdInput').value = content;
 
         const { data: s } = await sb.auth.getSession();
@@ -133,8 +131,8 @@
             canEdit = Array.isArray(perms) && perms.indexOf('home_editor') >= 0;
         }
         if (canEdit) {
-            document.getElementById('pageSub').insertAdjacentHTML('beforeend',
-                ' · <a href="#" id="editLink" style="color:var(--accent-deep)">编辑</a>');
+            document.getElementById('pageTitle').insertAdjacentHTML('afterend',
+                '<p style="margin:0 0 14px"><a href="#" id="editLink" style="color:var(--accent-deep)">编辑本页</a></p>');
             document.getElementById('editLink').addEventListener('click', function(e){
                 e.preventDefault();
                 document.getElementById('editor').style.display = 'block';
