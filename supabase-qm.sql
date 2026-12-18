@@ -321,4 +321,35 @@ insert into public.qm_entries (qmid, title, authors, remark) values
 (275,'科幻文言文（二）',ARRAY['舍'],'')
 on conflict (qmid) do nothing;
 
+-- ========== 4. 让后台授权函数接受 qm_editor ==========
+create or replace function public.admin_set_permission(
+  p_user_id uuid,
+  p_permission text,
+  p_enabled boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if not public.is_site_owner() then raise exception '无权限'; end if;
+  if p_user_id is null then raise exception '用户不存在'; end if;
+  if p_permission not in ('home_editor', 'article_reviewer', 'title_reviewer', 'gallery_manager', 'qm_editor') then
+    raise exception '未知权限';
+  end if;
+
+  if p_enabled then
+    insert into public.user_permissions (user_id, permission, granted_by)
+    values (p_user_id, p_permission, auth.uid())
+    on conflict (user_id, permission) do nothing;
+  else
+    delete from public.user_permissions
+    where user_id = p_user_id and permission = p_permission;
+  end if;
+end;
+$$;
+
+grant execute on function public.admin_set_permission(uuid, text, boolean) to authenticated;
+
 notify pgrst, 'reload schema';
