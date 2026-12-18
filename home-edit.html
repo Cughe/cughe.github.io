@@ -162,8 +162,8 @@
 
             <div class="section-title" style="font-size:16px;font-weight:600;color:var(--text-strong);margin-bottom:12px">公告管理（带时间）</div>
             <div class="field"><label>公告内容</label><textarea id="anContent" rows="2" placeholder="公告正文"></textarea></div>
-            <div class="field"><label>开始时间（留空=立即）</label><input id="anStart" type="datetime-local"></div>
-            <div class="field"><label>结束时间（留空=永久）</label><input id="anEnd" type="datetime-local"></div>
+            <div class="field"><label>开始时间（到点后才在首页显示，留空=立即）</label><input id="anStart" type="datetime-local"></div>
+            <div class="field"><label>结束时间（过期后不再显示，留空=永久）</label><input id="anEnd" type="datetime-local"></div>
             <button type="button" id="anAddBtn" class="btn-primary">添加公告</button>
             <div id="anList" style="margin-top:16px"></div>
             <p id="anMsg" class="msg" role="status"></p>
