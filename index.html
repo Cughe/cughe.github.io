@@ -171,15 +171,24 @@
                 .subscribe();
         })();
 
-        // 公告（生效期内，按时间倒序）
+        // 公告（只在开始时间已到且未结束时显示）
         async function loadNotices() {
             const box = document.getElementById("noticeList");
             if (!sb) { box.innerHTML = '<div class="muted">未连接到服务器，请检查网络</div>'; return; }
-            const { data, error } = await sb.from("announcements").select("content, created_at, starts_at")
-                .order("created_at", { ascending: false }).limit(20);
+            const nowIso = new Date().toISOString();
+            const nowMs = Date.now();
+            const { data, error } = await sb.from("announcements").select("content, created_at, starts_at, ends_at")
+                .or("starts_at.is.null,starts_at.lte." + nowIso)
+                .or("ends_at.is.null,ends_at.gte." + nowIso)
+                .order("starts_at", { ascending: false }).limit(20);
             if (error) { box.innerHTML = '<div class="muted">未连接到服务器，请检查网络</div>'; return; }
-            if (!data || !data.length) { box.innerHTML = '<div class="muted">暂无公告</div>'; return; }
-            box.innerHTML = data.map(a => {
+            const rows = (data || []).filter(a => {
+                const s = a.starts_at ? new Date(a.starts_at).getTime() : 0;
+                const e = a.ends_at ? new Date(a.ends_at).getTime() : Infinity;
+                return s <= nowMs && e >= nowMs;
+            });
+            if (!rows.length) { box.innerHTML = '<div class="muted">暂无公告</div>'; return; }
+            box.innerHTML = rows.map(a => {
                 const d = new Date(a.starts_at || a.created_at);
                 const t = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
                 const c = String(a.content || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
