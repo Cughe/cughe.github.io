@@ -16,11 +16,16 @@
 -- ========== 1. 权限表 ==========
 create table if not exists public.user_permissions (
   user_id uuid not null references auth.users(id) on delete cascade,
-  permission text not null check (permission in ('home_editor', 'article_reviewer', 'title_reviewer', 'gallery_manager')),
+  permission text not null check (permission in ('home_editor', 'article_reviewer', 'title_reviewer', 'gallery_manager', 'qm_editor')),
   granted_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   primary key (user_id, permission)
 );
+
+-- 已存在的权限表升级：允许 qm_editor
+alter table public.user_permissions drop constraint if exists user_permissions_permission_check;
+alter table public.user_permissions add constraint user_permissions_permission_check
+  check (permission in ('home_editor', 'article_reviewer', 'title_reviewer', 'gallery_manager', 'qm_editor'));
 
 alter table public.user_permissions enable row level security;
 
