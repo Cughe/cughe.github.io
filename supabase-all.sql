@@ -220,8 +220,12 @@ create table if not exists public.submissions (
   user_id uuid references auth.users(id) on delete set null,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   created_at timestamptz default now(),
-  reviewed_at timestamptz
+  reviewed_at timestamptz,
+  points_awarded boolean not null default false
 );
+
+-- 投稿积分已发放标记（老表升级用）
+alter table public.submissions add column if not exists points_awarded boolean not null default false;
 
 -- ========== 2. 开启行级安全 ==========
 alter table public.submissions enable row level security;
@@ -256,12 +260,39 @@ create policy "submissions_update_admin"
   using (public.has_permission('article_reviewer'))
   with check (public.has_permission('article_reviewer'));
 
--- ========== 4. 刷新缓存 ==========
+-- ========== 4. 投稿通过奖励积分（只奖励一次） ==========
+create or replace function public.award_submission_points()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if new.status = 'approved'
+     and old.status is distinct from 'approved'
+     and coalesce(old.points_awarded, false) = false
+     and new.user_id is not null then
+    update public.profiles
+       set points = greatest(100, coalesce(points, 100) + 50)
+     where id = new.user_id;
+    new.points_awarded := true;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists submissions_award_points on public.submissions;
+create trigger submissions_award_points
+before update of status on public.submissions
+for each row execute function public.award_submission_points();
+
+-- ========== 5. 刷新缓存 ==========
 notify pgrst, 'reload schema';
 
 -- 说明：
 -- - 站长邮箱在 is_site_owner() 函数中；其他审核员由 supabase-permissions.sql 授予 article_reviewer。
 -- - 通过 = 把 status 改成 approved；拒绝 = 改成 rejected。改完索引页自动更新，无需重新部署。
+-- - 投稿从非 approved 变为 approved 时，自动给投稿用户加 50 积分，且只奖励一次。
 -- - status 只能取 pending / approved / rejected 三者之一。
 
 
