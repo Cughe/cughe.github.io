@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>皮蛋大集目录 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+            --gold: #d9a441; --danger: #b8544b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text);
+        }
+        ::selection { background: rgba(70,179,154,.18); }
+        header {
+            display: flex; align-items: center; gap: 10px; width: 100%; max-width: 980px;
+            font-size: 20px; font-weight: 600; letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px;
+        }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn {
+            margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff;
+            background: var(--accent); text-decoration: none; padding: 6px 16px; border-radius: 999px;
+            transition: all .25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        main {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60,110,95,.06);
+            padding: 40px 44px 44px; width: 100%; max-width: 980px; margin-bottom: 24px;
+        }
+        .back-btn {
+            display: inline-block; color: var(--accent-deep); text-decoration: none; font-size: 14px;
+            margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; transition: all .25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+        .doc-title { font-size: 30px; color: var(--text-strong); font-weight: 700; text-align: center; letter-spacing: 2px; margin-bottom: 10px; }
+        .doc-subtitle { font-size: 15px; color: var(--text-sub); text-align: center; line-height: 1.7; margin-bottom: 22px; }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 24px; }
+        .notice {
+            background: var(--accent-soft); color: var(--accent-deep); border-radius: 12px;
+            padding: 12px 18px; font-size: 13.5px; line-height: 1.8; text-align: center; margin-bottom: 20px;
+        }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 12px 10px; text-align: center;
+        }
+        .stat .n { display: block; font-size: 20px; font-weight: 700; color: var(--accent-deep); }
+        .stat .l { display: block; font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+        .qr-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
+        .qr-pill {
+            cursor: pointer; font-size: 12px; padding: 5px 11px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); transition: all .2s ease;
+        }
+        .qr-pill:hover { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .toolbar input, .toolbar select {
+            flex: 1; min-width: 180px; padding: 10px 14px; font-size: 14px; font-family: inherit;
+            color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+            outline: none; background: var(--bg); transition: all .25s ease;
+        }
+        .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); background: #fff; }
+        .btn {
+            font-size: 13px; font-family: inherit; padding: 9px 16px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;
+            transition: all .2s ease; text-decoration: none;
+        }
+        .btn:hover { border-color: var(--accent); color: var(--accent-deep); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .btn.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+        .btn.danger { color: var(--danger); border-color: #f4d7d4; background: #fdf0ef; }
+        .btn.danger:hover { border-color: var(--danger); }
+        .btn:disabled { opacity: .55; cursor: not-allowed; }
+        .panel {
+            border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
+            padding: 18px; margin-bottom: 18px;
+        }
+        .panel h2 { font-size: 16px; color: var(--text-strong); margin-bottom: 14px; }
+        .form-grid { display: grid; grid-template-columns: 130px 1fr; gap: 12px 14px; align-items: center; }
+        .form-grid label { font-size: 13px; color: var(--text-sub); text-align: right; }
+        .form-grid input, .form-grid textarea {
+            width: 100%; padding: 10px 12px; font-size: 14px; font-family: inherit; line-height: 1.6;
+            color: var(--text); border: 1px solid var(--border); border-radius: 10px; outline: none; background: #fff;
+        }
+        .form-grid input:focus, .form-grid textarea:focus { border-color: var(--accent); }
+        .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+        .hint { font-size: 12px; color: var(--text-sub); line-height: 1.7; margin-top: 10px; }
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
+        th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { background: var(--accent-soft); color: var(--accent-deep); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+        tr:last-child td { border-bottom: none; }
+        .qmid { font-family: Consolas, monospace; color: var(--accent-deep); font-weight: 600; white-space: nowrap; }
+        .title { color: var(--text-strong); font-weight: 600; word-break: break-word; }
+        .authors { display: flex; flex-wrap: wrap; gap: 5px; }
+        .author {
+            font-size: 11.5px; padding: 3px 8px; border-radius: 999px;
+            background: var(--accent-soft); color: var(--accent-deep);
+        }
+        .remark { color: var(--text-sub); font-size: 12.5px; }
+        .ops { display: flex; gap: 6px; white-space: nowrap; }
+        .mini { font-size: 11.5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; }
+        .mini:hover { border-color: var(--accent); color: var(--accent-deep); }
+        .mini.del { color: var(--danger); border-color: #f4d7d4; }
+        .empty { text-align: center; color: var(--text-sub); font-size: 14px; padding: 46px 0; }
+        .pager { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; font-size: 13px; color: var(--text-sub); }
+        .pager input { width: 64px; padding: 6px 8px; text-align: center; font-family: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; outline: none; }
+        .hidden { display: none !important; }
+        .toast {
+            position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+            background: var(--text-strong); color: #fff; font-size: 13.5px; padding: 10px 20px;
+            border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 99;
+        }
+        .toast.show { opacity: 1; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+        @media (max-width: 700px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 18px; border-radius: 14px; }
+            .doc-title { font-size: 25px; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-grid label { text-align: left; }
+        }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70,179,154,.35); background: rgba(255,255,255,.94);
+            color: var(--accent-deep, #2e8a76); font-family: inherit; font-size: 13px; letter-spacing: .5px;
+            padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(60,110,95,.12);
+            cursor: pointer; backdrop-filter: blur(6px); transition: all .25s ease;
+        }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; transform: translateY(-2px); }
+        @media (max-width: 600px) { .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <span>皮蛋大集目录</span>
+        <a id="accountBtn" class="account-btn" href="login.html">个人中心</a>
+    </header>
+    <main>
+        <a href="users.html" class="back-btn">← 返回社区</a>
+        <h1 class="doc-title">皮蛋大集目录</h1>
+        <p class="doc-subtitle">Qmence 索引 · 浏览、搜索与下载 qmdata.txt</p>
+        <div class="divider"></div>
+
+        <div class="notice">所有人都可以浏览和下载目录；只有获得 <b>目录编辑</b> 授权的用户可以添加、修改或删除条目。</div>
+
+        <div class="stats">
+            <div class="stat"><span class="n" id="statTotal">—</span><span class="l">目录条目</span></div>
+            <div class="stat"><span class="n" id="statQr">—</span><span class="l">Qr 数量</span></div>
+            <div class="stat"><span class="n" id="statMax">—</span><span class="l">最大 QMID</span></div>
+            <div class="stat"><span class="n" id="statUsed">—</span><span class="l">已用编号</span></div>
+        </div>
+
+        <div id="qrBar" class="qr-bar"></div>
+
+        <div class="toolbar">
+            <input id="searchInput" type="text" placeholder="搜索标题 / Qr / QMID / 备注…" autocomplete="off">
+            <button type="button" class="btn primary" id="downloadBtn">下载 qmdata.txt</button>
+            <button type="button" class="btn primary hidden" id="addBtn">添加条目</button>
+        </div>
+
+        <div id="editorPanel" class="panel hidden">
+            <h2 id="formTitle">添加条目</h2>
+            <div class="form-grid">
+                <label for="fQmid">QMID</label>
+                <input id="fQmid" type="number" min="1" step="1" placeholder="例如 276">
+
+                <label for="fTitle">标题</label>
+                <input id="fTitle" type="text" placeholder="Qmence 标题">
+
+                <label for="fAuthors">Qr</label>
+                <input id="fAuthors" type="text" placeholder="多个 Qr 用 & 分隔，如 大&嘎">
+
+                <label for="fRemark">备注</label>
+                <textarea id="fRemark" rows="2" placeholder="可留空"></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn" id="cancelBtn">取消</button>
+                <button type="button" class="btn primary" id="saveBtn">保存</button>
+            </div>
+            <div class="hint">Qr 名里如果真的要写 &，请写成 \&。保存后会自动写入数据库，下载的文件会保持原程序格式。</div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:86px">QMID</th>
+                        <th>标题</th>
+                        <th style="width:170px">Qr</th>
+                        <th style="width:100px">备注</th>
+                        <th id="opsHead" class="hidden" style="width:108px">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="listBody">
+                    <tr><td colspan="5" class="empty">加载中…</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <button type="button" class="btn" id="prevBtn">上一页</button>
+            <span id="pageText">第 1 / 1 页</span>
+            <button type="button" class="btn" id="nextBtn">下一页</button>
+            <span>跳至</span>
+            <input id="pageInput" type="number" min="1" value="1">
+            <button type="button" class="btn" id="goBtn">前往</button>
+        </div>
+    </main>
+    <div id="toast" class="toast"></div>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+        const PAGE_SIZE = 20;
+
+        const listBody = document.getElementById("listBody");
+        const searchInput = document.getElementById("searchInput");
+        const qrBar = document.getElementById("qrBar");
+        const addBtn = document.getElementById("addBtn");
+        const editorPanel = document.getElementById("editorPanel");
+        const formTitle = document.getElementById("formTitle");
+        const opsHead = document.getElementById("opsHead");
+        const fQmid = document.getElementById("fQmid");
+        const fTitle = document.getElementById("fTitle");
+        const fAuthors = document.getElementById("fAuthors");
+        const fRemark = document.getElementById("fRemark");
+        const toastEl = document.getElementById("toast");
+
+        let allRows = [];
+        let filtered = [];
+        let page = 1;
+        let canEdit = false;
+        let currentUser = null;
+        let editingQmid = null;
+        let timer = null;
+
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[c]));
+        }
+        function toast(text) {
+            toastEl.textContent = text;
+            toastEl.classList.add("show");
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+        }
+        function escapeField(s) {
+            return String(s == null ? "" : s).replace(/[\\|&]/g, c => "\\" + c);
+        }
+        function parseAuthors(raw) {
+            const out = [];
+            let cur = "";
+            const s = String(raw || "");
+            for (let i = 0; i < s.length; i++) {
+                if (s[i] === "\\" && i + 1 < s.length) { cur += s[++i]; continue; }
+                if (s[i] === "&") {
+                    const t = cur.trim();
+                    if (t) out.push(t);
+                    cur = "";
+                    continue;
+                }
+                cur += s[i];
+            }
+            const t = cur.trim();
+            if (t) out.push(t);
+            return out;
+        }
+        function authorsText(authors) {
+            return (authors || []).join(" & ");
+        }
+
+        async function load() {
+            if (!sb) {
+                listBody.innerHTML = '<tr><td colspan="5" class="empty">未连接到服务器，请检查网络</td></tr>';
+                return;
+            }
+            const { data: sessionData } = await sb.auth.getSession();
+            currentUser = sessionData.session && sessionData.session.user;
+            document.getElementById("accountBtn").textContent = currentUser
+                ? (currentUser.email ? currentUser.email.split("@")[0] : "个人中心")
+                : "登录";
+
+            const { data: perm, error: permError } = await sb.rpc("has_permission", { p_permission: "qm_editor" });
+            canEdit = !permError && perm === true;
+            addBtn.classList.toggle("hidden", !canEdit);
+            opsHead.classList.toggle("hidden", !canEdit);
+
+            const { data, error } = await sb.from("qm_entries")
+                .select("qmid, title, authors, remark, updated_at")
+                .order("qmid", { ascending: true });
+            if (error) {
+                listBody.innerHTML = '<tr><td colspan="5" class="empty">未连接到服务器，请检查网络</td></tr>';
+                return;
+            }
+            allRows = (data || []).map(r => ({
+                qmid: Number(r.qmid),
+                title: r.title || "",
+                authors: Array.isArray(r.authors) ? r.authors : [],
+                remark: r.remark || "",
+                updated_at: r.updated_at
+            }));
+            renderStats();
+            applyFilter();
+        }
+
+        function renderStats() {
+            const qrSet = new Set();
+            allRows.forEach(r => r.authors.forEach(a => qrSet.add(a)));
+            const maxQ = allRows.reduce((m, r) => Math.max(m, r.qmid), 0);
+            document.getElementById("statTotal").textContent = allRows.length;
+            document.getElementById("statQr").textContent = qrSet.size;
+            document.getElementById("statMax").textContent = maxQ || "—";
+            document.getElementById("statUsed").textContent = allRows.length;
+
+            const counts = new Map();
+            allRows.forEach(r => r.authors.forEach(a => counts.set(a, (counts.get(a) || 0) + 1)));
+            const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"));
+            qrBar.innerHTML = sorted.map(([name, count]) =>
+                '<button type="button" class="qr-pill" data-qr="' + esc(name) + '">' + esc(name) + ' · ' + count + '</button>'
+            ).join("");
+            qrBar.querySelectorAll("button[data-qr]").forEach(b => {
+                b.addEventListener("click", () => {
+                    searchInput.value = b.getAttribute("data-qr");
+                    applyFilter();
+                });
+            });
+        }
+
+        function applyFilter() {
+            const q = searchInput.value.trim().toLowerCase();
+            filtered = q
+                ? allRows.filter(r => (
+                    String(r.qmid).includes(q) ||
+                    r.title.toLowerCase().includes(q) ||
+                    authorsText(r.authors).toLowerCase().includes(q) ||
+                    r.remark.toLowerCase().includes(q)
+                ))
+                : allRows.slice();
+            page = 1;
+            render();
+        }
+
+        function render() {
+            const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+            page = Math.min(Math.max(1, page), pages);
+            const start = (page - 1) * PAGE_SIZE;
+            const rows = filtered.slice(start, start + PAGE_SIZE);
+
+            if (!rows.length) {
+                listBody.innerHTML = '<tr><td colspan="5" class="empty">没有匹配的条目</td></tr>';
+            } else {
+                listBody.innerHTML = rows.map(r =>
+                    '<tr>' +
+                        '<td class="qmid">' + r.qmid + '</td>' +
+                        '<td class="title">' + esc(r.title) + '</td>' +
+                        '<td><div class="authors">' + (r.authors.length
+                            ? r.authors.map(a => '<span class="author">' + esc(a) + '</span>').join("")
+                            : '<span class="remark">—</span>') + '</div></td>' +
+                        '<td class="remark">' + (r.remark ? esc(r.remark) : "—") + '</td>' +
+                        (canEdit
+                            ? '<td><div class="ops">' +
+                                '<button type="button" class="mini" data-act="edit" data-qmid="' + r.qmid + '">编辑</button>' +
+                                '<button type="button" class="mini del" data-act="del" data-qmid="' + r.qmid + '">删除</button>' +
+                              '</div></td>'
+                            : '') +
+                    '</tr>'
+                ).join("");
+            }
+
+            document.getElementById("pageText").textContent = "第 " + page + " / " + pages + " 页";
+            document.getElementById("pageInput").value = page;
+            document.getElementById("prevBtn").disabled = page <= 1;
+            document.getElementById("nextBtn").disabled = page >= pages;
+
+            listBody.querySelectorAll("button[data-act]").forEach(b => {
+                b.addEventListener("click", () => {
+                    const qmid = Number(b.getAttribute("data-qmid"));
+                    const row = allRows.find(x => x.qmid === qmid);
+                    if (!row) return;
+                    if (b.getAttribute("data-act") === "edit") openEditor(row);
+                    else removeRow(row);
+                });
+            });
+        }
+
+        function openEditor(row) {
+            editingQmid = row ? row.qmid : null;
+            formTitle.textContent = row ? "编辑条目 #" + row.qmid : "添加条目";
+            fQmid.value = row ? row.qmid : "";
+            fQmid.disabled = !!row;
+            fTitle.value = row ? row.title : "";
+            fAuthors.value = row ? authorsText(row.authors) : "";
+            fRemark.value = row ? row.remark : "";
+            editorPanel.classList.remove("hidden");
+            fTitle.focus();
+        }
+
+        function closeEditor() {
+            editingQmid = null;
+            editorPanel.classList.add("hidden");
+        }
+
+        async function saveRow() {
+            if (!canEdit || !sb) { toast("未连接到服务器，请检查网络"); return; }
+            const qmid = Number(fQmid.value);
+            const title = fTitle.value.trim();
+            const authors = parseAuthors(fAuthors.value);
+            const remark = fRemark.value.trim();
+            if (!Number.isInteger(qmid) || qmid < 1) { toast("QMID 必须是正整数"); return; }
+            if (!title) { toast("请填写标题"); return; }
+            if (!authors.length) { toast("请填写至少一个 Qr"); return; }
+
+            const payload = {
+                qmid, title, authors, remark,
+                updated_at: new Date().toISOString(),
+                updated_by: currentUser ? currentUser.id : null
+            };
+            const saveBtn = document.getElementById("saveBtn");
+            saveBtn.disabled = true;
+            let error;
+            if (editingQmid == null) {
+                ({ error } = await sb.from("qm_entries").insert([payload]));
+            } else {
+                ({ error } = await sb.from("qm_entries").update({
+                    title, authors, remark, updated_at: payload.updated_at, updated_by: payload.updated_by
+                }).eq("qmid", editingQmid));
+            }
+            saveBtn.disabled = false;
+            if (error) { toast("未连接到服务器，请检查网络"); return; }
+            closeEditor();
+            toast("已保存");
+            await load();
+        }
+
+        async function removeRow(row) {
+            if (!canEdit || !sb) { toast("未连接到服务器，请检查网络"); return; }
+            if (!window.confirm("确定删除 QMID " + row.qmid + " 吗？")) return;
+            const { error } = await sb.from("qm_entries").delete().eq("qmid", row.qmid);
+            if (error) { toast("未连接到服务器，请检查网络"); return; }
+            toast("已删除");
+            await load();
+        }
+
+        function downloadQmdata() {
+            if (!allRows.length) { toast("暂无可下载的目录"); return; }
+            const lines = allRows.slice().sort((a, b) => a.qmid - b.qmid).map(r =>
+                r.qmid + "|" + escapeField(r.title) + "|" + r.authors.map(escapeField).join("&") + "|" + escapeField(r.remark)
+            );
+            const blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "qmdata.txt";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast("已生成 qmdata.txt");
+        }
+
+        searchInput.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(applyFilter, 180);
+        });
+        document.getElementById("downloadBtn").addEventListener("click", downloadQmdata);
+        addBtn.addEventListener("click", () => openEditor(null));
+        document.getElementById("cancelBtn").addEventListener("click", closeEditor);
+        document.getElementById("saveBtn").addEventListener("click", saveRow);
+        document.getElementById("prevBtn").addEventListener("click", () => { page--; render(); });
+        document.getElementById("nextBtn").addEventListener("click", () => { page++; render(); });
+        function goPage() {
+            const p = Number(document.getElementById("pageInput").value);
+            if (!Number.isInteger(p) || p < 1) return;
+            page = p;
+            render();
+        }
+        document.getElementById("goBtn").addEventListener("click", goPage);
+        document.getElementById("pageInput").addEventListener("keydown", e => { if (e.key === "Enter") goPage(); });
+
+        load();
+    </script>
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+</body>
+</html>
