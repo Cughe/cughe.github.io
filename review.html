@@ -186,7 +186,7 @@
                 this.disabled = true;
                 const { error } = await sb.from("submissions").update({ status: act, reviewed_at: new Date().toISOString() }).eq("id", id);
                 if (error) { toast("未连接到服务器，请检查网络"); this.disabled = false; }
-                else { toast(act === "approved" ? "已通过，文章已上线" : "已拒绝"); this.closest(".box").remove();
+                else { toast(act === "approved" ? "已通过，文章已上线，作者 +50 积分" : "已拒绝"); this.closest(".box").remove();
                     if (!document.querySelector("#list .box")) document.getElementById("list").innerHTML = '<div class="empty">暂无待审核的稿件 ✓</div>'; }
             }));
         }
