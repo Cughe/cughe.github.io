@@ -63,6 +63,50 @@
             border: 1px solid var(--border); background: var(--bg); color: var(--text); transition: all .2s ease;
         }
         .qr-pill:hover { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
+        .chart-card {
+            border: 1px solid var(--border); border-radius: 14px; background: var(--bg);
+            padding: 18px; margin-bottom: 20px;
+        }
+        .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+        .chart-head h2 { font-size: 15px; color: var(--text-strong); font-weight: 700; }
+        .chart-tabs { display: flex; gap: 6px; }
+        .chart-tab {
+            font-size: 12px; font-family: inherit; padding: 5px 12px; border-radius: 999px;
+            border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; transition: all .2s ease;
+        }
+        .chart-tab:hover { border-color: var(--accent); color: var(--accent-deep); }
+        .chart-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .chart-note { font-size: 11.5px; color: var(--text-sub); text-align: center; margin-top: 14px; }
+        .bar-row {
+            display: grid; grid-template-columns: 76px 1fr 38px; gap: 10px; align-items: center;
+            padding: 4px 0; cursor: pointer;
+        }
+        .bar-name { font-size: 12px; color: var(--text); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-track { height: 14px; background: #fff; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+        .bar-fill { display: block; height: 100%; border-radius: 999px; transition: width .35s ease; }
+        .bar-val { font-size: 12px; color: var(--accent-deep); font-weight: 600; text-align: right; }
+        .pie-wrap { display: flex; gap: 28px; justify-content: center; align-items: center; flex-wrap: wrap; }
+        .pie {
+            width: 190px; height: 190px; border-radius: 50%; position: relative;
+            box-shadow: 0 6px 18px rgba(60,110,95,.1);
+        }
+        .pie::after {
+            content: ""; position: absolute; inset: 40px; background: var(--bg); border-radius: 50%;
+        }
+        .pie-center {
+            position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; pointer-events: none;
+        }
+        .pie-center span { font-size: 23px; font-weight: 700; color: var(--text-strong); }
+        .pie-center small { font-size: 11px; color: var(--text-sub); }
+        .pie-legend { display: grid; grid-template-columns: repeat(2, minmax(110px, 1fr)); gap: 6px 14px; }
+        .legend-item {
+            display: flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12px;
+            color: var(--text); background: none; border: none; padding: 4px 0; cursor: pointer; text-align: left;
+        }
+        .legend-item:hover { color: var(--accent-deep); }
+        .legend-item b { margin-left: auto; font-weight: 600; color: var(--accent-deep); }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
         .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .toolbar input, .toolbar select {
             flex: 1; min-width: 180px; padding: 10px 14px; font-size: 14px; font-family: inherit;
@@ -131,6 +175,9 @@
             .stats { grid-template-columns: repeat(2, 1fr); }
             .form-grid { grid-template-columns: 1fr; }
             .form-grid label { text-align: left; }
+            .chart-card { padding: 14px; }
+            .bar-row { grid-template-columns: 62px 1fr 32px; gap: 7px; }
+            .pie-legend { grid-template-columns: 1fr; }
         }
     </style>
     <style id="heaven-btn-style">
@@ -164,6 +211,19 @@
         </div>
 
         <div id="qrBar" class="qr-bar"></div>
+
+        <div id="chartSection" class="chart-card">
+            <div class="chart-head">
+                <h2>Qr 创作统计</h2>
+                <div class="chart-tabs">
+                    <button type="button" class="chart-tab active" data-chart="bar">柱状图</button>
+                    <button type="button" class="chart-tab" data-chart="pie">饼状图</button>
+                </div>
+            </div>
+            <div id="barChart" class="chart-body"></div>
+            <div id="pieChart" class="chart-body hidden"></div>
+            <div class="chart-note">点击图表中的任意 Qr，可以按该 Qr 筛选下方目录。</div>
+        </div>
 
         <div class="toolbar">
             <input id="searchInput" type="text" placeholder="搜索标题 / Qr / QMID / 备注…" autocomplete="off">
@@ -249,6 +309,13 @@
         let currentUser = null;
         let editingQmid = null;
         let timer = null;
+        let chartCounts = [];
+        let chartType = "bar";
+        const CHART_COLORS = [
+            "#46b39a", "#2e8a76", "#d9a441", "#6aa9d8", "#c48ad9",
+            "#ef8a65", "#7fbf6a", "#5c8de6", "#e0a8a8", "#4fb6c2",
+            "#9b8ad9", "#d4a373", "#8fb573"
+        ];
 
         function esc(s) {
             return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
@@ -336,11 +403,74 @@
                 '<button type="button" class="qr-pill" data-qr="' + esc(name) + '">' + esc(name) + ' · ' + count + '</button>'
             ).join("");
             qrBar.querySelectorAll("button[data-qr]").forEach(b => {
-                b.addEventListener("click", () => {
-                    searchInput.value = b.getAttribute("data-qr");
-                    applyFilter();
-                });
+                b.addEventListener("click", () => filterByQr(b.getAttribute("data-qr")));
             });
+            renderCharts(sorted);
+        }
+
+        function filterByQr(name) {
+            searchInput.value = name || "";
+            applyFilter();
+        }
+
+        function renderCharts(sorted) {
+            chartCounts = sorted || [];
+            renderBarChart();
+            renderPieChart();
+        }
+
+        function renderBarChart() {
+            const box = document.getElementById("barChart");
+            if (!chartCounts.length) { box.innerHTML = '<div class="empty">暂无统计数据</div>'; return; }
+            const max = Math.max(1, ...chartCounts.map(x => x[1]));
+            box.innerHTML = chartCounts.map(([name, count], i) =>
+                '<div class="bar-row" data-qr="' + esc(name) + '" role="button" tabindex="0">' +
+                    '<span class="bar-name" title="' + esc(name) + '">' + esc(name) + '</span>' +
+                    '<span class="bar-track"><span class="bar-fill" style="width:' + (count / max * 100).toFixed(1) + '%;background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></span></span>' +
+                    '<span class="bar-val">' + count + '</span>' +
+                '</div>'
+            ).join("");
+            box.querySelectorAll(".bar-row").forEach(row => {
+                const name = row.getAttribute("data-qr");
+                row.addEventListener("click", () => filterByQr(name));
+                row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") filterByQr(name); });
+            });
+        }
+
+        function renderPieChart() {
+            const box = document.getElementById("pieChart");
+            if (!chartCounts.length) { box.innerHTML = '<div class="empty">暂无统计数据</div>'; return; }
+            const total = chartCounts.reduce((s, x) => s + x[1], 0) || 1;
+            let acc = 0;
+            const stops = chartCounts.map(([name, count], i) => {
+                const start = acc / total * 360;
+                acc += count;
+                const end = acc / total * 360;
+                return CHART_COLORS[i % CHART_COLORS.length] + " " + start.toFixed(2) + "deg " + end.toFixed(2) + "deg";
+            }).join(",");
+            const legend = chartCounts.map(([name, count], i) =>
+                '<button type="button" class="legend-item" data-qr="' + esc(name) + '">' +
+                    '<span class="legend-dot" style="background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></span>' +
+                    '<span>' + esc(name) + '</span><b>' + count + '</b>' +
+                '</button>'
+            ).join("");
+            box.innerHTML =
+                '<div class="pie-wrap">' +
+                    '<div class="pie" style="background:conic-gradient(' + stops + ')">' +
+                        '<div class="pie-center"><span>' + total + '</span><small>署名次数</small></div>' +
+                    '</div>' +
+                    '<div class="pie-legend">' + legend + '</div>' +
+                '</div>';
+            box.querySelectorAll(".legend-item").forEach(b => {
+                b.addEventListener("click", () => filterByQr(b.getAttribute("data-qr")));
+            });
+        }
+
+        function switchChart(type) {
+            chartType = type;
+            document.querySelectorAll(".chart-tab").forEach(b => b.classList.toggle("active", b.getAttribute("data-chart") === type));
+            document.getElementById("barChart").classList.toggle("hidden", type !== "bar");
+            document.getElementById("pieChart").classList.toggle("hidden", type !== "pie");
         }
 
         function applyFilter() {
@@ -480,6 +610,9 @@
             timer = setTimeout(applyFilter, 180);
         });
         document.getElementById("downloadBtn").addEventListener("click", downloadQmdata);
+        document.querySelectorAll(".chart-tab").forEach(b => {
+            b.addEventListener("click", () => switchChart(b.getAttribute("data-chart")));
+        });
         addBtn.addEventListener("click", () => openEditor(null));
         document.getElementById("cancelBtn").addEventListener("click", closeEditor);
         document.getElementById("saveBtn").addEventListener("click", saveRow);
