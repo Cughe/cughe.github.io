@@ -145,7 +145,7 @@ as $$
 begin
   if not public.is_site_owner() then raise exception '无权限'; end if;
   if p_user_id is null then raise exception '用户不存在'; end if;
-  if p_permission not in ('home_editor', 'article_reviewer', 'title_reviewer', 'gallery_manager') then
+  if p_permission not in ('home_editor', 'article_reviewer', 'title_reviewer', 'gallery_manager', 'qm_editor') then
     raise exception '未知权限';
   end if;
 
