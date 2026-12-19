@@ -54,9 +54,6 @@
         }
         .field textarea { resize: vertical; }
         .field input:focus, .field textarea:focus { border-color: var(--accent); background: #fff; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-        .col-box { background: var(--accent-soft); border-radius: 12px; padding: 16px; }
-        .col-box label { color: var(--accent-deep); font-weight: 600; }
         .hint { font-size: 12px; color: var(--text-sub); line-height: 1.7; margin: 8px 0 22px; text-align: center; }
         .msg { min-height: 20px; font-size: 13px; line-height: 1.6; color: var(--text-sub); margin-bottom: 12px; }
         .msg.error { color: #c0392b; }
@@ -89,7 +86,6 @@
             header { font-size: 17px; letter-spacing: 4px; }
             main { padding: 26px 18px; border-radius: 14px; }
             .doc-title { font-size: 25px; }
-            .grid { grid-template-columns: 1fr; }
         }
     </style>
     <style id="heaven-btn-style">
@@ -112,49 +108,12 @@
     <main>
         <a href="/" class="back-btn">← 返回首页</a>
         <h1 class="doc-title">首页编辑</h1>
-        <p class="doc-subtitle">编辑顶部导航栏目与定时公告</p>
+        <p class="doc-subtitle">编辑定时公告与页面内容</p>
         <div class="divider"></div>
 
         <div id="deniedBox" class="denied hidden">你没有首页编辑权限。</div>
 
         <div id="editBox" class="hidden">
-            <div class="grid" id="colGrid">
-                <div class="col-box">
-                    <div class="field" style="margin-bottom:12px">
-                        <label>栏目标题 1</label>
-                        <input class="col-title" type="text" maxlength="12">
-                    </div>
-                    <div class="field" style="margin-bottom:0">
-                        <label>链接（每行一个：文字|地址）</label>
-                        <textarea class="col-links" rows="5"></textarea>
-                    </div>
-                </div>
-                <div class="col-box">
-                    <div class="field" style="margin-bottom:12px">
-                        <label>栏目标题 2</label>
-                        <input class="col-title" type="text" maxlength="12">
-                    </div>
-                    <div class="field" style="margin-bottom:0">
-                        <label>链接（每行一个：文字|地址）</label>
-                        <textarea class="col-links" rows="5"></textarea>
-                    </div>
-                </div>
-                <div class="col-box">
-                    <div class="field" style="margin-bottom:12px">
-                        <label>栏目标题 3</label>
-                        <input class="col-title" type="text" maxlength="12">
-                    </div>
-                    <div class="field" style="margin-bottom:0">
-                        <label>链接（每行一个：文字|地址）</label>
-                        <textarea class="col-links" rows="5"></textarea>
-                    </div>
-                </div>
-            </div>
-            <p id="msg" class="msg" role="status"></p>
-            <button type="button" id="saveBtn" class="btn-primary">保存导航文案</button>
-
-            <div class="divider" style="margin:32px 0 24px"></div>
-
             <div class="section-title" style="font-size:16px;font-weight:600;color:var(--text-strong);margin-bottom:12px">公告管理（带时间）</div>
             <div class="field"><label>公告内容</label><textarea id="anContent" rows="2" placeholder="公告正文"></textarea></div>
             <div class="field"><label>开始时间（到点后才在首页显示，留空=立即）</label><input id="anStart" type="datetime-local"></div>
@@ -185,71 +144,7 @@
         const accountBtn = document.getElementById("accountBtn");
         const deniedBox = document.getElementById("deniedBox");
         const editBox = document.getElementById("editBox");
-        const titleEls = [...document.querySelectorAll(".col-title")];
-        const linksEls = [...document.querySelectorAll(".col-links")];
-        const msgEl = document.getElementById("msg");
-        const saveBtn = document.getElementById("saveBtn");
         const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-        function setMsg(text, type) {
-            msgEl.textContent = text || "";
-            msgEl.className = "msg" + (type ? " " + type : "");
-        }
-
-        function safeHref(href) {
-            const h = String(href || "").trim();
-            if (!h || /^(javascript|data|vbscript):/i.test(h) || h.startsWith("//")) return null;
-            return h;
-        }
-
-        function fillForm(nav) {
-            for (let i = 0; i < 3; i++) {
-                const col = Array.isArray(nav) && nav[i] && typeof nav[i] === "object" ? nav[i] : null;
-                titleEls[i].value = col ? (col.title || "") : "";
-                const links = col && Array.isArray(col.links) ? col.links : [];
-                linksEls[i].value = links.map(x => (x && x.text ? x.text : "") + "|" + (x && x.href ? x.href : "")).join("\n");
-            }
-        }
-
-        function buildNav() {
-            return titleEls.map((t, i) => {
-                const links = linksEls[i].value.split("\n").map(line => {
-                    const idx = line.indexOf("|");
-                    if (idx < 0) return null;
-                    const text = line.slice(0, idx).trim();
-                    const href = safeHref(line.slice(idx + 1));
-                    if (!text || !href) return null;
-                    return { text: text, href: href };
-                }).filter(Boolean);
-                return { title: t.value.trim() || ("栏目 " + (i + 1)), links: links };
-            });
-        }
-
-        async function load() {
-            setMsg("");
-            const { data, error } = await sb.from("home_content")
-                .select("nav").eq("id", "main").maybeSingle();
-            if (error) { setMsg("未连接到服务器，请检查网络", "error"); return; }
-            if (!data) { setMsg("未连接到服务器，请检查网络", "error"); return; }
-            fillForm(data.nav);
-        }
-
-        saveBtn.addEventListener("click", async () => {
-            setMsg("");
-            saveBtn.disabled = true;
-            try {
-                const { error } = await sb.rpc("update_home_content", {
-                    p_notice: "",
-                    p_nav: buildNav()
-                });
-                if (error) throw error;
-                setMsg("已保存，返回首页即可看到更新", "success");
-            } catch (err) {
-                setMsg("未连接到服务器，请检查网络", "error");
-            } finally {
-                saveBtn.disabled = false;
-            }
-        });
 
         // ===== 公告管理 =====
         const anContent = document.getElementById("anContent");
@@ -336,7 +231,6 @@
                 return;
             }
             editBox.classList.remove("hidden");
-            await load();
             await loadAnnouncements();
             await loadPages();
         })();
