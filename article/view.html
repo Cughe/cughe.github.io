@@ -40,6 +40,33 @@
             border:1px solid var(--border); background:#fbfdfc; color:var(--text); transition:all .2s ease; }
         .react-btn:hover { border-color:var(--accent); color:var(--accent-deep); }
         .react-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+        .comment-section { margin-top: 30px; padding-top: 22px; border-top: 1px dashed var(--border); }
+        .comment-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .comment-head h2 { font-size: 17px; color: var(--text-strong); font-weight: 700; }
+        .comment-count { font-size: 12px; color: var(--text-sub); }
+        .comment-login { text-align: center; font-size: 13px; color: var(--text-sub); padding: 18px 0; }
+        .comment-login a { color: var(--accent-deep); font-weight: 600; }
+        .comment-form textarea {
+            width: 100%; min-height: 88px; padding: 12px 14px; font-size: 14px; font-family: inherit; line-height: 1.7;
+            color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+            outline: none; resize: vertical; transition: all .25s ease;
+        }
+        .comment-form textarea:focus { border-color: var(--accent); background: #fff; }
+        .comment-form-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .comment-list { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+        .comment-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #fbfdfc; }
+        .comment-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; color: var(--text-sub); }
+        .comment-avatar {
+            width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--accent-soft);
+            color: var(--accent-deep); display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; flex: 0 0 auto;
+        }
+        .comment-name { font-weight: 600; color: var(--text-strong); }
+        .comment-uid { font-family: Consolas, monospace; color: var(--accent-deep); }
+        .comment-time { margin-left: auto; }
+        .comment-text { font-size: 14px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+        .comment-del { margin-left: 8px; font-size: 11.5px; font-family: inherit; padding: 3px 9px; border-radius: 999px;
+            border: 1px solid #f4d7d4; background: #fdf0ef; color: #b8544b; cursor: pointer; }
         .link-container { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
             box-shadow: 0 6px 24px rgba(60,110,95,0.06); padding: 26px; width: 100%; max-width: 780px;
             text-align: center; margin-bottom: 26px; color: var(--text-sub); font-size: 14px; letter-spacing: 1px; }
@@ -51,6 +78,8 @@
             main { padding: 26px 22px; border-radius: 14px; }
             .article-title { font-size: 22px; }
             .article-content { font-size: 15.5px; }
+            .comment-meta { flex-wrap: wrap; }
+            .comment-time { margin-left: 0; width: 100%; }
         }
     </style>
 
@@ -100,6 +129,19 @@
                 <button type="button" class="react-btn" id="likeBtn">♡ 赞 <span id="likeCount">0</span></button>
                 <button type="button" class="react-btn" id="favBtn">☆ 收藏 <span id="favCount">0</span></button>
             </div>
+            <div class="comment-section">
+                <div class="comment-head">
+                    <h2>评论 <span id="commentCount" class="comment-count">(0)</span></h2>
+                </div>
+                <div id="commentLogin" class="comment-login hidden">登录后可以发表评论。<a href="../login.html">去登录</a></div>
+                <form id="commentForm" class="comment-form hidden" onsubmit="return false">
+                    <textarea id="commentInput" maxlength="1000" placeholder="写下你的评论…"></textarea>
+                    <div class="comment-form-row">
+                        <button type="button" class="react-btn" id="commentSubmit">发表评论</button>
+                    </div>
+                </form>
+                <div id="commentList" class="comment-list"><div class="loading">加载中…</div></div>
+            </div>
         </div>
         <div id="notFound" class="loading" style="display:none">文章不存在或尚未通过审核。</div>
     </main>
@@ -113,7 +155,10 @@
         const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
         const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
         const MSG = "未连接到服务器，请检查网络";
+        const OWNER_EMAIL = "cyq142857@outlook.com";
         let currentPostId = null;
+        let currentUserId = null;
+        let currentUserEmail = "";
 
         const BUILTIN_ARTICLES = {
             "1": {
@@ -178,6 +223,68 @@
         document.getElementById("likeBtn").addEventListener("click", () => toggleReaction("like"));
         document.getElementById("favBtn").addEventListener("click", () => toggleReaction("favorite"));
 
+        function fmtTime(t) {
+            if (!t) return "";
+            const d = new Date(t);
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+                String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") +
+                ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        async function loadComments() {
+            const box = document.getElementById("commentList");
+            if (!sb || !currentPostId) return;
+            const { data, error } = await sb.rpc("post_comments", { p_post_id: String(currentPostId) });
+            if (error) { box.innerHTML = '<div class="loading">' + MSG + '</div>'; return; }
+            const rows = data || [];
+            document.getElementById("commentCount").textContent = "(" + rows.length + ")";
+            if (!rows.length) { box.innerHTML = '<div class="loading">还没有评论，来抢沙发吧。</div>'; return; }
+            const owner = (currentUserEmail || "").toLowerCase() === OWNER_EMAIL;
+            box.innerHTML = rows.map(r => {
+                const name = r.nickname || "用户";
+                const initial = name.charAt(0).toUpperCase();
+                const canDelete = currentUserId && (r.user_id === currentUserId || owner);
+                return '<div class="comment-item">' +
+                    '<div class="comment-meta">' +
+                        (r.avatar_url
+                            ? '<img class="comment-avatar" src="' + esc(r.avatar_url) + '" alt="">'
+                            : '<span class="comment-avatar">' + esc(initial) + '</span>') +
+                        '<span class="comment-name">' + esc(name) + '</span>' +
+                        (r.uid ? '<span class="comment-uid">#' + esc(r.uid) + '</span>' : '') +
+                        '<span class="comment-time">' + fmtTime(r.created_at) + '</span>' +
+                        (canDelete ? '<button type="button" class="comment-del" data-cid="' + esc(r.id) + '">删除</button>' : '') +
+                    '</div>' +
+                    '<div class="comment-text">' + esc(r.content) + '</div>' +
+                '</div>';
+            }).join("");
+            box.querySelectorAll("button[data-cid]").forEach(b => {
+                b.addEventListener("click", () => deleteComment(b.getAttribute("data-cid")));
+            });
+        }
+
+        async function submitComment() {
+            if (!sb || !currentPostId) return;
+            const input = document.getElementById("commentInput");
+            const content = input.value.trim();
+            if (!content) { alert("评论不能为空"); return; }
+            const btn = document.getElementById("commentSubmit");
+            btn.disabled = true;
+            const { error } = await sb.rpc("add_post_comment", { p_post_id: String(currentPostId), p_content: content });
+            btn.disabled = false;
+            if (error) { alert(MSG); return; }
+            input.value = "";
+            await loadComments();
+        }
+
+        async function deleteComment(id) {
+            if (!sb || !window.confirm("确定删除这条评论吗？")) return;
+            const { error } = await sb.rpc("delete_post_comment", { p_id: id });
+            if (error) { alert(MSG); return; }
+            await loadComments();
+        }
+
+        document.getElementById("commentSubmit").addEventListener("click", submitComment);
+
         (async function () {
             // 账号按钮
             if (sb) {
@@ -185,18 +292,26 @@
                 const { data } = await sb.auth.getSession();
                 const user = data.session?.user;
                 if (user) {
+                    currentUserId = user.id;
+                    currentUserEmail = user.email || "";
                     let label = user.email ? user.email.split("@")[0] : "主页";
                     const { data: profile } = await sb.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
                     if (profile && profile.nickname) label = profile.nickname;
                     btn.textContent = label; btn.title = "进入个人主页";
+                    document.getElementById("commentForm").classList.remove("hidden");
+                    document.getElementById("commentLogin").classList.add("hidden");
+                } else {
+                    document.getElementById("commentLogin").classList.remove("hidden");
+                    document.getElementById("commentForm").classList.add("hidden");
                 }
             }
             // 读取文章：1/2/3 为内置示例文章，其余从数据库读取
             const id = new URLSearchParams(location.search).get("id");
             if (!id) { showNotFound(); return; }
             if (BUILTIN_ARTICLES[id]) {
-                fillArticle(BUILTIN_ARTICLES[id], null);
-                document.querySelector(".react-bar").style.display = "none";
+                fillArticle(BUILTIN_ARTICLES[id], id);
+                await refreshStats();
+                await loadComments();
                 revealArticle();
                 return;
             }
@@ -207,6 +322,7 @@
             if (error || !data) { showNotFound(); return; }
             fillArticle(data, id);
             await refreshStats();
+            await loadComments();
             revealArticle();
         })();
 
