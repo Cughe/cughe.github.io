@@ -51,6 +51,11 @@
     <script>
     const URL_="https://qaqaeijbozwtlvxgckaz.supabase.co", KEY="sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
     const MSG="未连接到服务器，请检查网络";
+    const BUILTIN = {
+        "1": { title: "共有知识与公共知识", author_name: "gaji" },
+        "2": { title: "论·好", author_name: "D.D." },
+        "3": { title: "名为高等动物的包袱", author_name: "曾维" }
+    };
     const sb = window.supabase ? supabase.createClient(URL_, KEY) : null;
     const list = document.getElementById('list');
     function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -67,9 +72,11 @@
         const map = {}; (subs||[]).forEach(s=>map[s.id]=s);
         list.innerHTML = data.map(x=>{
             const info = map[x.post_id];
-            const title = info ? info.title : (x.post_id.indexOf('static:')===0 ? x.post_id.slice(7) : x.post_id);
-            const href = info ? ('article/view.html?id='+encodeURIComponent(x.post_id)) : '#';
-            return '<div class="item"><a href="'+href+'">'+esc(title)+'</a><div class="meta">'+(info&&info.author_name?esc(info.author_name)+' · ':'')+'收藏于 '+new Date(x.created_at).toLocaleDateString()+'</div></div>';
+            const builtin = BUILTIN[x.post_id];
+            const title = info ? info.title : (builtin ? builtin.title : (x.post_id.indexOf('static:')===0 ? x.post_id.slice(7) : x.post_id));
+            const href = (info || builtin) ? ('article/view.html?id='+encodeURIComponent(x.post_id)) : '#';
+            const author = info && info.author_name ? info.author_name : (builtin ? builtin.author_name : '');
+            return '<div class="item"><a href="'+href+'">'+esc(title)+'</a><div class="meta">'+(author?esc(author)+' · ':'')+'收藏于 '+new Date(x.created_at).toLocaleDateString()+'</div></div>';
         }).join('');
     }
     load();
