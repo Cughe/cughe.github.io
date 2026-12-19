@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <meta charset="utf-8">
+    <title>文章 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @font-face { font-family: "iasans"; src: url("../ia-11152edit.ttf") format("truetype"); font-display: swap; }
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text); }
+        .qttf { font-family: "iasans", "Microsoft YaHei", "PingFang SC", sans-serif; }
+        ::selection { background: rgba(70,179,154,0.18); }
+        header { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600;
+            letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px; }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn { font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff; background: var(--accent);
+            text-decoration: none; padding: 6px 16px; border-radius: 999px; margin-left: 14px; transition: all .25s ease; }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        main { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60,110,95,0.06); padding: 40px 44px; width: 100%; max-width: 780px; margin-bottom: 24px; }
+        .back-btn { display: inline-block; color: var(--accent-deep); text-decoration: none; font-size: 14px;
+            margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; transition: all .25s ease; }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+        .article-title { font-size: 26px; color: var(--text-strong); margin-bottom: 12px; font-weight: 700; line-height: 1.5; letter-spacing: .5px; }
+        .article-meta { font-size: 13px; color: var(--text-sub); margin-bottom: 28px; padding-bottom: 16px;
+            border-bottom: 1px dashed var(--border); letter-spacing: .5px; }
+        .article-content { font-size: 16px; line-height: 1.9; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+        .react-bar { display:flex; gap:12px; margin-top:32px; padding-top:20px; border-top:1px dashed var(--border); }
+        .react-btn { font-size:13.5px; font-family:inherit; padding:8px 18px; border-radius:999px; cursor:pointer;
+            border:1px solid var(--border); background:#fbfdfc; color:var(--text); transition:all .2s ease; }
+        .react-btn:hover { border-color:var(--accent); color:var(--accent-deep); }
+        .react-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+        .comment-section { margin-top: 30px; padding-top: 22px; border-top: 1px dashed var(--border); }
+        .comment-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .comment-head h2 { font-size: 17px; color: var(--text-strong); font-weight: 700; }
+        .comment-count { font-size: 12px; color: var(--text-sub); }
+        .comment-login { text-align: center; font-size: 13px; color: var(--text-sub); padding: 18px 0; }
+        .comment-login a { color: var(--accent-deep); font-weight: 600; }
+        .comment-form textarea {
+            width: 100%; min-height: 88px; padding: 12px 14px; font-size: 14px; font-family: inherit; line-height: 1.7;
+            color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+            outline: none; resize: vertical; transition: all .25s ease;
+        }
+        .comment-form textarea:focus { border-color: var(--accent); background: #fff; }
+        .comment-form-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .comment-list { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+        .comment-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #fbfdfc; }
+        .comment-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; color: var(--text-sub); }
+        .comment-avatar {
+            width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--accent-soft);
+            color: var(--accent-deep); display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; flex: 0 0 auto;
+        }
+        .comment-name { font-weight: 600; color: var(--text-strong); }
+        .comment-uid { font-family: Consolas, monospace; color: var(--accent-deep); }
+        .comment-time { margin-left: auto; }
+        .comment-text { font-size: 14px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+        .comment-del { margin-left: 8px; font-size: 11.5px; font-family: inherit; padding: 3px 9px; border-radius: 999px;
+            border: 1px solid #f4d7d4; background: #fdf0ef; color: #b8544b; cursor: pointer; }
+        .link-container { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60,110,95,0.06); padding: 26px; width: 100%; max-width: 780px;
+            text-align: center; margin-bottom: 26px; color: var(--text-sub); font-size: 14px; letter-spacing: 1px; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+        .loading { text-align: center; color: var(--text-sub); padding: 40px 0; font-size: 14px; }
+        @media (max-width: 600px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 22px; border-radius: 14px; }
+            .article-title { font-size: 22px; }
+            .article-content { font-size: 15.5px; }
+            .comment-meta { flex-wrap: wrap; }
+            .comment-time { margin-left: 0; width: 100%; }
+        }
+    </style>
+
+    <!-- 去天堂：返回顶部按钮 -->
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 2147483000;
+            border: 1px solid rgba(70, 179, 154, 0.35);
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--accent-deep, #2e8a76);
+            font-family: inherit;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(60, 110, 95, 0.12);
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: all 0.25s ease;
+        }
+        .heaven-btn:hover {
+            background: var(--accent, #46b39a);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        @media (max-width: 600px) {
+            .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <span>Q 的网站</span>
+        <a id="accountBtn" class="account-btn" href="../login.html">登录</a>
+    </header>
+    <main>
+        <a href="../article.html" class="back-btn">← 返回文章广场</a>
+        <div id="loading" class="loading">正在加载文章…</div>
+        <div id="articleBox" style="display:none">
+            <h1 class="article-title"><span class="qttf" id="title"></span></h1>
+            <div class="article-meta" id="meta"></div>
+            <div class="article-content" id="content"></div>
+            <div class="react-bar">
+                <button type="button" class="react-btn" id="likeBtn">♡ 赞 <span id="likeCount">0</span></button>
+                <button type="button" class="react-btn" id="favBtn">☆ 收藏 <span id="favCount">0</span></button>
+            </div>
+            <div class="comment-section">
+                <div class="comment-head">
+                    <h2>评论 <span id="commentCount" class="comment-count">(0)</span></h2>
+                </div>
+                <div id="commentLogin" class="comment-login hidden">登录后可以发表评论。<a href="../login.html">去登录</a></div>
+                <form id="commentForm" class="comment-form hidden" onsubmit="return false">
+                    <textarea id="commentInput" maxlength="1000" placeholder="写下你的评论…"></textarea>
+                    <div class="comment-form-row">
+                        <button type="button" class="react-btn" id="commentSubmit">发表评论</button>
+                    </div>
+                </form>
+                <div id="commentList" class="comment-list"><div class="loading">加载中…</div></div>
+            </div>
+        </div>
+        <div id="notFound" class="loading" style="display:none">文章不存在或尚未通过审核。</div>
+    </main>
+    <div class="link-container"><span class="qttf">感谢阅读 · Enjoy Reading</span></div>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+        const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        const MSG = "未连接到服务器，请检查网络";
+        const OWNER_EMAIL = "cyq142857@outlook.com";
+        let currentPostId = null;
+        let currentUserId = null;
+        let currentUserEmail = "";
+
+        const BUILTIN_ARTICLES = {
+            "1": {
+                "title": "共有知识与公共知识",
+                "category": "随笔",
+                "summary": "",
+                "content": "在人生三万天中，有人或大，有人或小，但无论大小，总充斥着数不清的不公与无力。这些我们无法吃消或抛开的情绪只能由大往小依次递进，这也侧面解释了人越底层怒气越大的原因。\n\n我们总是想闭上嘴，默默忍受，然后装出一份死侍样高赞上层人，可谁更恨谁心里知道。因为没有人敢迈出反抗上层人这一步，这也是他们最不想看到的。上层人也有更上层的，下层人也有更下层的，难道上层人受更上层的人的气后面对下层人，不会知道下层人也恨自己吗？难道上层人不相当于更上层人的下层人吗？在被施压时我们只能共喊“忍一时风平浪静”吗？\n\n若你看着你的同级人作像死侍面对上层人，你会觉得他喜欢上层人吗？正如皇帝的新装，群众大喊衣服好看的时候，你会觉得皇帝真穿了衣服吗？因为没有人想当出头鸟，想去被大众嘲笑，觉得“多一事不如少一事”。此时你知道，但你不知道其他人知不知道，这就是共有知识。可世界上总有人忍不下去，总有几只“出头鸟”。当小孩子高喊“皇帝本来就没穿衣服”的时候，人们才不用去阿谀奉承，坦露心声，因为自己不用担责，此时你已经知道了别人也知道，这就是公共知识。但这两种知识哪个更好，我相信是后者，因为只有后者才能真正解决事情本质的问题。若前者多了，高层人便只能陷在一片称赞声中迷失自我。而两者之间存在着一个至关重要的角色，便是“出头鸟”。在实际生活中，“出头鸟”的存在往往是既希望又不希望的。希望在于有一个人能表露出自己的心声，而你只需附和，不希望却在于若你成为了出头鸟，你将承担巨大的责任，忍受数不清的压力。所以人们更偏向于别人来当，可当每个人都这么想，那将一只出头鸟也没有，该忍受的还是要忍，人们便掉入了这世间无处不在的纳什均衡点。虽然不是最优，但他大概率只能这样发生，而我们恰恰缺少的就是在纳什均衡点之外的——“出头鸟”！\n\n其实我们都知道有句古话曰“枪打出头鸟”，这也是许多人不愿意成为出头鸟的原因。那让我们回到秦朝，那陈胜和吴广，他们是怎么想的？想着不干也是死路一条，反抗也是死路一条，不如反抗，有可能能结束所有人的痛苦。哪怕一群农民也无法抗衡所有，但他们恰恰这么干了，即使失败了，也同样被载入史册。\n\n人们敢怒不敢言，打着通天算盘却得怨于胆小而无以得现，这是我们所有人都明白的共有知识！            \n\n            ——共有知识与公共知识",
+                "author_name": "gaji",
+                "created_at": "2026-11-16"
+            },
+            "2": {
+                "title": "论·好",
+                "category": "随笔",
+                "summary": "",
+                "content": "“好” 在汉语，乃是一 “女” 一 “子”，两人同时为一 “女” 一 “子” 的概率为 ½ ，因为它其实是一种契合了需求的和谐状态。因此，它既不杂，无多余杂物；又什么都不少。恰好的状态，亦是人之需求。可这样不多不少之物于世有多少？故好是避开各种不幸后剩下的一点点的东西；而不幸又是各不相同的，故 “幸福的家庭大多相似，不幸的家庭各有不幸” 有矣。\n\n而好并非一定之尺度，知何为 “不幸”，方知何为好。而不同年代的不足之处各不同，好之准亦不同，况且在同一时代不同人之孬亦皆有异。因此什么是好，谁也不知道，它总随境遇而变。故当好在社会有个准则之时，常是在数十年后无法成为人类的指标。因此——什么都无则好……吗？\n\n看来思绪已乱了，我们重梳理一遍。好是需求的满足，而需求来自于不足，不足是人对当前的一种本能的不满。既是本能，则无可避免，故任何人对好的看法皆来于自己的不满。难怪 “知足常乐”。\n\n所以，不贪，大抵便可以完成自己个体意识的好了。但，在他人眼中呢？在他人眼中是绝对达不到的，因为每人贪的方面不同。你说这好那不好，他说那好这不好，且又没有不贪的人（注：我说的是人），因此，其实人应活于自己的好中，不负，且做自己认为正确的事罢了。  \n\n——论·好",
+                "author_name": "D.D.",
+                "created_at": "2026-11-16"
+            },
+            "3": {
+                "title": "名为高等动物的包袱",
+                "category": "时评",
+                "summary": "",
+                "content": "中华人民共和国建国第七十七年九月十八日，于晚二十点，初二零二五级十三班八年级教室的前黑板上，班主任唐倩老师所题之字被不知名学生改动，后经调查，十三班某同学被唐老查出并被要求向全班说明。其间，唐老多次大声发话，并有明显怒意，责令之声不穷，甚至言道“同学们，要不我们不学知识，先学做人！！！”此意虽非诚欲陷广大人民群众（指同学们）于无知无识、无德无纪之中，却俨已将私人之事公布于众，并将个人之怒怒于他人，个人之责责于全班。\n\n对于此事，余甚有不满：即乃他人之过，为何株连全班？他人无参与该事者又有何过？是久账未算，还是嘴快于脑？久日之账，何时未了；今日之过，不出于班。若责，责始作俑者，则人心大快；责无辜之人，则民生怨恨、人不服于心，况无理不容、道德不忍，本就是不对之事；若气，气肇事者，则合情合理；气发于全班，则众人皆怒、民不信之，况以自之不快祸众人，乃是自私。古人有云：“酒色财气四堵墙，人人皆在里边藏。谁能跳出墙外头，不活百岁寿也长。”气，乃其之一，害人害己。（过分生气以致于发泄到别人）。人孰不怒？人皆怒，此乃常情；然己怒，不应株连无罪者。\n\n不言对错，唐老固然是为我等着想，然在想甚？无非品学兼优；为何品学兼优？利于成长；为何成长？总归来说，是为了好好活着。即仅为活，何须品学有多优（仅为活着）？放开来讲，若为活乃为贡献，贡献甚？贡献国家，贡献世界；而为何贡献世界？为了人类文明之发展，无惧于外星文明；然此而讲，乃是为了人类之延续。人类为何延续？无非生物之本能——存活。然而，宇宙无人类，会变吗？人类乃宇宙之一粟，如沧海一沙、秦岭一石、丛莽一叶、长文一字，颇小，可视为无。此之一切，有何意义？太阳依旧核聚变，熄时化作白矮星；行星依旧绕恒星，卫星依旧绕行星。宇宙轮回无穷尽，终觉死神才永生。\n\n人之语言，本无；为交流信息，故生语言。人之道德，本无；为人类更好地活，方生道德。万物之源，乃为生存。人欲活，为何活？乃为自己。即为自己，遵自己之意，行事，乃人存活之常理。即遵自己之意，何需他人搞甚么教育，此实质为教化。说难听点，即强行改变人之本心。人之活，何需他人评判；人之活，何需受甚么伦理约束；人之活，要别人评判，要别人教化甚么！！！人，何曾需要成为高级动物！！！\n\n——名为高等动物的包袱（原名《高档封面出版社九月二十日电》）",
+                "author_name": "曾维",
+                "created_at": "2026-11-16"
+            }
+        };
+
+
+        function fillArticle(d, pid) {
+            document.getElementById("title").textContent = d.title || "未命名";
+            const who = d.author_name || (d.author_email ? d.author_email.split("@")[0] : "匿名");
+            const date = (d.created_at || "").slice(0, 10);
+            document.getElementById("meta").textContent = "发布日期：" + date + " · 分类：" + (d.category || "投稿") + " · 作者：" + who;
+            document.getElementById("content").textContent = d.content || "";
+            document.title = (d.title || "文章") + " - Q 的网站";
+            currentPostId = pid;
+        }
+        function revealArticle() {
+            document.getElementById("loading").style.display = "none";
+            document.getElementById("articleBox").style.display = "block";
+        }
+
+        async function refreshStats() {
+            if (!sb || !currentPostId) return;
+            const { data } = await sb.rpc("post_stats", { p_post_id: currentPostId });
+            if (!data || !data[0]) return;
+            const s = data[0];
+            document.getElementById("likeCount").textContent = s.likes;
+            document.getElementById("favCount").textContent = s.favorites;
+            document.getElementById("likeBtn").classList.toggle("on", !!s.my_like);
+            document.getElementById("favBtn").classList.toggle("on", !!s.my_favorite);
+        }
+        async function toggleReaction(kind) {
+            if (!sb || !currentPostId) return;
+            const { data: s } = await sb.auth.getSession();
+            if (!s.session) { location.href = "../login.html"; return; }
+            const { error } = await sb.rpc("toggle_reaction", { p_post_id: currentPostId, p_kind: kind });
+            if (error) { alert(MSG); return; }
+            await refreshStats();
+        }
+        document.getElementById("likeBtn").addEventListener("click", () => toggleReaction("like"));
+        document.getElementById("favBtn").addEventListener("click", () => toggleReaction("favorite"));
+
+        function fmtTime(t) {
+            if (!t) return "";
+            const d = new Date(t);
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+                String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") +
+                ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        async function loadComments() {
+            const box = document.getElementById("commentList");
+            if (!sb || !currentPostId) return;
+            const { data, error } = await sb.rpc("post_comments", { p_post_id: String(currentPostId) });
+            if (error) { box.innerHTML = '<div class="loading">' + MSG + '</div>'; return; }
+            const rows = data || [];
+            document.getElementById("commentCount").textContent = "(" + rows.length + ")";
+            if (!rows.length) { box.innerHTML = '<div class="loading">还没有评论，来抢沙发吧。</div>'; return; }
+            const owner = (currentUserEmail || "").toLowerCase() === OWNER_EMAIL;
+            box.innerHTML = rows.map(r => {
+                const name = r.nickname || "用户";
+                const initial = name.charAt(0).toUpperCase();
+                const canDelete = currentUserId && (r.user_id === currentUserId || owner);
+                return '<div class="comment-item">' +
+                    '<div class="comment-meta">' +
+                        (r.avatar_url
+                            ? '<img class="comment-avatar" src="' + esc(r.avatar_url) + '" alt="">'
+                            : '<span class="comment-avatar">' + esc(initial) + '</span>') +
+                        '<span class="comment-name">' + esc(name) + '</span>' +
+                        (r.uid ? '<span class="comment-uid">#' + esc(r.uid) + '</span>' : '') +
+                        '<span class="comment-time">' + fmtTime(r.created_at) + '</span>' +
+                        (canDelete ? '<button type="button" class="comment-del" data-cid="' + esc(r.id) + '">删除</button>' : '') +
+                    '</div>' +
+                    '<div class="comment-text">' + esc(r.content) + '</div>' +
+                '</div>';
+            }).join("");
+            box.querySelectorAll("button[data-cid]").forEach(b => {
+                b.addEventListener("click", () => deleteComment(b.getAttribute("data-cid")));
+            });
+        }
+
+        async function submitComment() {
+            if (!sb || !currentPostId) return;
+            const input = document.getElementById("commentInput");
+            const content = input.value.trim();
+            if (!content) { alert("评论不能为空"); return; }
+            const btn = document.getElementById("commentSubmit");
+            btn.disabled = true;
+            const { error } = await sb.rpc("add_post_comment", { p_post_id: String(currentPostId), p_content: content });
+            btn.disabled = false;
+            if (error) { alert(MSG); return; }
+            input.value = "";
+            await loadComments();
+        }
+
+        async function deleteComment(id) {
+            if (!sb || !window.confirm("确定删除这条评论吗？")) return;
+            const { error } = await sb.rpc("delete_post_comment", { p_id: id });
+            if (error) { alert(MSG); return; }
+            await loadComments();
+        }
+
+        document.getElementById("commentSubmit").addEventListener("click", submitComment);
+
+        (async function () {
+            // 账号按钮
+            if (sb) {
+                const btn = document.getElementById("accountBtn");
+                const { data } = await sb.auth.getSession();
+                const user = data.session?.user;
+                if (user) {
+                    currentUserId = user.id;
+                    currentUserEmail = user.email || "";
+                    let label = user.email ? user.email.split("@")[0] : "主页";
+                    const { data: profile } = await sb.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
+                    if (profile && profile.nickname) label = profile.nickname;
+                    btn.textContent = label; btn.title = "进入个人主页";
+                    document.getElementById("commentForm").classList.remove("hidden");
+                    document.getElementById("commentLogin").classList.add("hidden");
+                } else {
+                    document.getElementById("commentLogin").classList.remove("hidden");
+                    document.getElementById("commentForm").classList.add("hidden");
+                }
+            }
+            // 读取文章：1/2/3 为内置示例文章，其余从数据库读取
+            const id = new URLSearchParams(location.search).get("id");
+            if (!id) { showNotFound(); return; }
+            if (BUILTIN_ARTICLES[id]) {
+                fillArticle(BUILTIN_ARTICLES[id], id);
+                await refreshStats();
+                await loadComments();
+                revealArticle();
+                return;
+            }
+            if (!sb) { showNotFound(); return; }
+            const { data, error } = await sb.from("submissions")
+                .select("title, category, summary, content, author_name, author_email, created_at")
+                .eq("id", id).eq("status", "approved").maybeSingle();
+            if (error || !data) { showNotFound(); return; }
+            fillArticle(data, id);
+            await refreshStats();
+            await loadComments();
+            revealArticle();
+        })();
+
+        function showNotFound() {
+            document.getElementById("loading").style.display = "none";
+            document.getElementById("notFound").style.display = "block";
+        }
+    </script>
+
+    <!-- 去天堂：点击返回页面顶部 -->
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+</body>
+</html>
