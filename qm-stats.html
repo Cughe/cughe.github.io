@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>目录统计 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text);
+        }
+        ::selection { background: rgba(70,179,154,.18); }
+        header {
+            display: flex; align-items: center; gap: 10px; width: 100%; max-width: 860px;
+            font-size: 20px; font-weight: 600; letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px;
+        }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn {
+            margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff;
+            background: var(--accent); text-decoration: none; padding: 6px 16px; border-radius: 999px; transition: all .25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        main {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60,110,95,.06);
+            padding: 40px 44px 44px; width: 100%; max-width: 860px; margin-bottom: 24px;
+        }
+        .back-btn {
+            display: inline-block; color: var(--accent-deep); text-decoration: none; font-size: 14px;
+            margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; transition: all .25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+        .doc-title { font-size: 30px; color: var(--text-strong); font-weight: 700; text-align: center; letter-spacing: 2px; margin-bottom: 10px; }
+        .doc-subtitle { font-size: 15px; color: var(--text-sub); text-align: center; line-height: 1.7; margin-bottom: 22px; }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 24px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+        .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 10px; text-align: center; }
+        .stat .n { display: block; font-size: 20px; font-weight: 700; color: var(--accent-deep); }
+        .stat .l { display: block; font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+        .chart-card { border: 1px solid var(--border); border-radius: 14px; background: var(--bg); padding: 20px; }
+        .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+        .chart-head h2 { font-size: 16px; color: var(--text-strong); font-weight: 700; }
+        .chart-tabs { display: flex; gap: 6px; }
+        .chart-tab {
+            font-size: 12px; font-family: inherit; padding: 6px 14px; border-radius: 999px;
+            border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; transition: all .2s ease;
+        }
+        .chart-tab:hover { border-color: var(--accent); color: var(--accent-deep); }
+        .chart-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .bar-row { display: grid; grid-template-columns: 84px 1fr 42px; gap: 10px; align-items: center; padding: 5px 0; cursor: pointer; }
+        .bar-name { font-size: 12.5px; color: var(--text); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-track { height: 16px; background: #fff; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+        .bar-fill { display: block; height: 100%; border-radius: 999px; transition: width .35s ease; }
+        .bar-val { font-size: 12.5px; color: var(--accent-deep); font-weight: 600; text-align: right; }
+        .pie-wrap { display: flex; gap: 30px; justify-content: center; align-items: center; flex-wrap: wrap; }
+        .pie { width: 210px; height: 210px; border-radius: 50%; position: relative; box-shadow: 0 6px 18px rgba(60,110,95,.1); }
+        .pie::after { content: ""; position: absolute; inset: 44px; background: var(--bg); border-radius: 50%; }
+        .pie-center { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; }
+        .pie-center span { font-size: 25px; font-weight: 700; color: var(--text-strong); }
+        .pie-center small { font-size: 11px; color: var(--text-sub); }
+        .pie-legend { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 7px 16px; }
+        .legend-item { display: flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12.5px; color: var(--text); background: none; border: none; padding: 4px 0; cursor: pointer; text-align: left; }
+        .legend-item:hover { color: var(--accent-deep); }
+        .legend-item b { margin-left: auto; font-weight: 600; color: var(--accent-deep); }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+        .chart-note { font-size: 11.5px; color: var(--text-sub); text-align: center; margin-top: 16px; }
+        .empty { text-align: center; color: var(--text-sub); padding: 46px 0; font-size: 14px; }
+        .hidden { display: none !important; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+        @media (max-width: 700px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 26px 18px; border-radius: 14px; }
+            .doc-title { font-size: 25px; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .chart-card { padding: 14px; }
+            .bar-row { grid-template-columns: 62px 1fr 32px; gap: 7px; }
+            .pie-legend { grid-template-columns: 1fr; }
+        }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70,179,154,.35); background: rgba(255,255,255,.94);
+            color: var(--accent-deep, #2e8a76); font-family: inherit; font-size: 13px; letter-spacing: .5px;
+            padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(60,110,95,.12);
+            cursor: pointer; backdrop-filter: blur(6px); transition: all .25s ease;
+        }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; transform: translateY(-2px); }
+        @media (max-width: 600px) { .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <span>目录统计</span>
+        <a id="accountBtn" class="account-btn" href="login.html">个人中心</a>
+    </header>
+    <main>
+        <a href="qm.html" class="back-btn">← 返回皮蛋大集目录</a>
+        <h1 class="doc-title">皮蛋大集目录 · 统计</h1>
+        <p class="doc-subtitle">按 Qr 统计署名次数</p>
+        <div class="divider"></div>
+
+        <div class="stats">
+            <div class="stat"><span class="n" id="statTotal">—</span><span class="l">目录条目</span></div>
+            <div class="stat"><span class="n" id="statQr">—</span><span class="l">Qr 数量</span></div>
+            <div class="stat"><span class="n" id="statSign">—</span><span class="l">署名次数</span></div>
+            <div class="stat"><span class="n" id="statTop">—</span><span class="l">最多署名</span></div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-head">
+                <h2>Qr 创作统计</h2>
+                <div class="chart-tabs">
+                    <button type="button" class="chart-tab active" data-chart="bar">柱状图</button>
+                    <button type="button" class="chart-tab" data-chart="pie">饼状图</button>
+                </div>
+            </div>
+            <div id="barChart" class="chart-body"><div class="empty">加载中…</div></div>
+            <div id="pieChart" class="chart-body hidden"></div>
+            <div class="chart-note">点击任意 Qr，可回到目录并筛选该 Qr 的作品。</div>
+        </div>
+    </main>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const URL_ = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const KEY_ = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const MSG = "未连接到服务器，请检查网络";
+        const sb = window.supabase ? supabase.createClient(URL_, KEY_) : null;
+        const COLORS = [
+            "#46b39a", "#2e8a76", "#d9a441", "#6aa9d8", "#c48ad9",
+            "#ef8a65", "#7fbf6a", "#5c8de6", "#e0a8a8", "#4fb6c2",
+            "#9b8ad9", "#d4a373", "#8fb573"
+        ];
+        let counts = [];
+        let chartType = "bar";
+
+        function esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[c]));
+        }
+        function filterHref(name) {
+            return "qm.html?qr=" + encodeURIComponent(name || "");
+        }
+
+        async function load() {
+            if (!sb) {
+                document.getElementById("barChart").innerHTML = '<div class="empty">' + MSG + '</div>';
+                return;
+            }
+            const { data: sessionData } = await sb.auth.getSession();
+            const user = sessionData.session && sessionData.session.user;
+            if (user) document.getElementById("accountBtn").textContent = user.email ? user.email.split("@")[0] : "个人中心";
+
+            const { data, error } = await sb.from("qm_entries").select("title, authors");
+            if (error) {
+                document.getElementById("barChart").innerHTML = '<div class="empty">' + MSG + '</div>';
+                return;
+            }
+            const map = new Map();
+            (data || []).forEach(r => {
+                (Array.isArray(r.authors) ? r.authors : []).forEach(a => map.set(a, (map.get(a) || 0) + 1));
+            });
+            counts = [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"));
+            const total = (data || []).length;
+            const signs = counts.reduce((s, x) => s + x[1], 0);
+            document.getElementById("statTotal").textContent = total;
+            document.getElementById("statQr").textContent = counts.length;
+            document.getElementById("statSign").textContent = signs;
+            document.getElementById("statTop").textContent = counts.length ? counts[0][0] : "—";
+            renderBar();
+            renderPie();
+        }
+
+        function renderBar() {
+            const box = document.getElementById("barChart");
+            if (!counts.length) { box.innerHTML = '<div class="empty">暂无统计数据</div>'; return; }
+            const max = Math.max(1, ...counts.map(x => x[1]));
+            box.innerHTML = counts.map(([name, count], i) =>
+                '<a class="bar-row" href="' + esc(filterHref(name)) + '" style="text-decoration:none">' +
+                    '<span class="bar-name" title="' + esc(name) + '">' + esc(name) + '</span>' +
+                    '<span class="bar-track"><span class="bar-fill" style="width:' + (count / max * 100).toFixed(1) + '%;background:' + COLORS[i % COLORS.length] + '"></span></span>' +
+                    '<span class="bar-val">' + count + '</span>' +
+                '</a>'
+            ).join("");
+        }
+
+        function renderPie() {
+            const box = document.getElementById("pieChart");
+            if (!counts.length) { box.innerHTML = '<div class="empty">暂无统计数据</div>'; return; }
+            const total = counts.reduce((s, x) => s + x[1], 0) || 1;
+            let acc = 0;
+            const stops = counts.map(([name, count], i) => {
+                const start = acc / total * 360;
+                acc += count;
+                const end = acc / total * 360;
+                return COLORS[i % COLORS.length] + " " + start.toFixed(2) + "deg " + end.toFixed(2) + "deg";
+            }).join(",");
+            const legend = counts.map(([name, count], i) =>
+                '<a class="legend-item" href="' + esc(filterHref(name)) + '" style="text-decoration:none">' +
+                    '<span class="legend-dot" style="background:' + COLORS[i % COLORS.length] + '"></span>' +
+                    '<span>' + esc(name) + '</span><b>' + count + '</b>' +
+                '</a>'
+            ).join("");
+            box.innerHTML =
+                '<div class="pie-wrap">' +
+                    '<div class="pie" style="background:conic-gradient(' + stops + ')">' +
+                        '<div class="pie-center"><span>' + total + '</span><small>署名次数</small></div>' +
+                    '</div>' +
+                    '<div class="pie-legend">' + legend + '</div>' +
+                '</div>';
+        }
+
+        function switchChart(type) {
+            chartType = type;
+            document.querySelectorAll(".chart-tab").forEach(b => b.classList.toggle("active", b.getAttribute("data-chart") === type));
+            document.getElementById("barChart").classList.toggle("hidden", type !== "bar");
+            document.getElementById("pieChart").classList.toggle("hidden", type !== "pie");
+        }
+
+        document.querySelectorAll(".chart-tab").forEach(b => {
+            b.addEventListener("click", () => switchChart(b.getAttribute("data-chart")));
+        });
+        load();
+    </script>
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+</body>
+</html>
