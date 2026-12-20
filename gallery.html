@@ -298,7 +298,7 @@
             <div class="upload-quota" id="uploadQuota">已上传 0 / 3 张</div>
             <label class="upload-label" for="fileInput">＋ 选择图片上传</label>
             <input class="upload-input" id="fileInput" type="file" accept="image/*">
-            <div class="upload-hint">支持 jpg / png / gif / webp 等图片，单张不超过 10 MB</div>
+            <div class="upload-hint">支持 jpg / png / gif / webp 等图片，单张不超过 10 MB；上传时自动压缩，GIF 保持原样</div>
         </div>
 
         <!-- 图片网格 -->
@@ -445,6 +445,44 @@
             }
         }
 
+        // 上传前压缩：最长边 1600px，转 WebP（质量 0.8）；GIF 保留动画不处理
+        async function compressImage(file) {
+            const fallback = () => {
+                let ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+                return { blob: file, ext: ext, contentType: file.type || "image/png" };
+            };
+            if (file.type === "image/gif") return fallback();
+
+            return new Promise(resolve => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    const w0 = img.naturalWidth || img.width;
+                    const h0 = img.naturalHeight || img.height;
+                    if (!w0 || !h0) return resolve(fallback());
+                    const MAX_EDGE = 1600;
+                    const scale = Math.min(1, MAX_EDGE / Math.max(w0, h0));
+                    const w = Math.max(1, Math.round(w0 * scale));
+                    const h = Math.max(1, Math.round(h0 * scale));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(blob => {
+                        if (!blob || !blob.size) return resolve(fallback());
+                        // 压缩后反而更大则用原图
+                        if (blob.size >= file.size) return resolve(fallback());
+                        const type = blob.type || "image/webp";
+                        const ext = type === "image/webp" ? "webp" : (type === "image/jpeg" ? "jpg" : "png");
+                        resolve({ blob: blob, ext: ext, contentType: type });
+                    }, "image/webp", 0.8);
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); resolve(fallback()); };
+                img.src = url;
+            });
+        }
+
         // 上传图片
         async function uploadImage(file) {
             if (!sb || !currentUser) { toast("请先登录"); return; }
@@ -466,11 +504,13 @@
             const nickname = (profile && profile.nickname) ||
                 (currentUser.email ? currentUser.email.split("@")[0] : "匿名");
 
-            const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-            const path = currentUser.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+            // 压缩后再上传
+            toast("正在压缩图片…");
+            const packed = await compressImage(file);
+            const path = currentUser.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + packed.ext;
 
-            const { error: upErr } = await sb.storage.from(BUCKET).upload(path, file, {
-                contentType: file.type,
+            const { error: upErr } = await sb.storage.from(BUCKET).upload(path, packed.blob, {
+                contentType: packed.contentType,
                 upsert: false
             });
             if (upErr) { toast("上传失败：" + upErr.message); return; }
