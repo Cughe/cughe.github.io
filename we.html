@@ -107,7 +107,6 @@
 
     function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); }
 
-    let canEdit = false;
     async function load() {
         if (!sb) { document.getElementById('mdBody').textContent = MSG; return; }
         const { data, error } = await sb.rpc('get_page', { p_key: key });
@@ -126,17 +125,6 @@
         if (user) {
             const { data: pr } = await sb.from('profiles').select('nickname').eq('id', user.id).maybeSingle();
             btn.textContent = (pr && pr.nickname) || (user.email ? user.email.split('@')[0] : '主页');
-            const { data: perms } = await sb.rpc('my_permissions');
-            canEdit = Array.isArray(perms) && perms.indexOf('home_editor') >= 0;
-        }
-        if (canEdit) {
-            document.getElementById('pageTitle').insertAdjacentHTML('afterend',
-                '<p style="margin:0 0 14px"><a href="#" id="editLink" style="color:var(--accent-deep)">编辑本页</a></p>');
-            document.getElementById('editLink').addEventListener('click', function(e){
-                e.preventDefault();
-                document.getElementById('editor').style.display = 'block';
-                document.getElementById('mdBody').style.display = 'none';
-            });
         }
     }
     document.getElementById('cancelBtn').addEventListener('click', function(){
