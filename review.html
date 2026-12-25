@@ -158,7 +158,7 @@
             }
             document.getElementById("reviewBox").style.display = "block";
             const { data: rows, error } = await sb.from("submissions")
-                .select("id, title, category, summary, content, author_name, author_email, created_at")
+                .select("id, title, summary, content, author_name, author_email, created_at")
                 .eq("status", "pending").order("created_at", { ascending: true });
             const list = document.getElementById("list");
             if (error) { list.innerHTML = '<div class="empty">未连接到服务器，请检查网络</div>'; return; }
@@ -172,7 +172,7 @@
                 div.innerHTML =
                     '<div class="box-head"><div><div class="box-title">' + esc(row.title) +
                         '<span class="tag">待审核</span></div>' +
-                        '<div class="box-meta">' + esc(date) + ' · ' + esc(row.category || "投稿") + ' · 作者：' + esc(who) + ' · ' + esc(row.author_email || "") + '</div></div></div>' +
+                        '<div class="box-meta">' + esc(date) + ' · 作者：' + esc(who) + ' · ' + esc(row.author_email || "") + '</div></div></div>' +
                     (row.summary ? '<div class="box-summary">简介：' + esc(row.summary) + '</div>' : '') +
                     '<div class="box-body">' + esc(row.content || "") + '</div>' +
                     '<div class="actions">' +
