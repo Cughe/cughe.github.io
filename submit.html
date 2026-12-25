@@ -113,15 +113,9 @@
 
         <form id="submitForm" style="display:none">
             <div class="msg" id="msg"></div>
-            <div class="row">
-                <div class="field">
-                    <label for="title">标题 <span class="req">*</span></label>
-                    <input type="text" id="title" maxlength="80" placeholder="给文章起个标题" required>
-                </div>
-                <div class="field">
-                    <label for="category">分类</label>
-                    <input type="text" id="category" maxlength="20" placeholder="如：随笔 / 技术 / 时评" value="投稿">
-                </div>
+            <div class="field">
+                <label for="title">标题 <span class="req">*</span></label>
+                <input type="text" id="title" maxlength="80" placeholder="给文章起个标题" required>
             </div>
             <div class="field">
                 <label for="authorName">署名</label>
@@ -180,7 +174,6 @@
             btn.disabled = true; btn.textContent = "提交中…";
             const payload = {
                 title: title,
-                category: document.getElementById("category").value.trim() || "投稿",
                 summary: document.getElementById("summary").value.trim(),
                 content: content,
                 author_name: document.getElementById("authorName").value.trim(),
