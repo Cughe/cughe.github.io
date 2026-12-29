@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script src="route.js"></script>
+    <script src="supabase-config.js"></script>
+    <link rel="icon" href="https://cdn.luogu.com.cn/upload/image_hosting/5bhl3tn0.png" type="image/png" sizes="32x32">
+    <meta charset="utf-8">
+    <title>AI 助手 - Q 的网站</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #f5f9f7; --card: #ffffff; --border: #e4efea;
+            --text: #3b4a45; --text-strong: #24352f; --text-sub: #8fa39c;
+            --accent: #46b39a; --accent-deep: #2e8a76; --accent-soft: #eaf6f2;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+            background: var(--bg); min-height: 100vh; padding: 24px 16px;
+            display: flex; flex-direction: column; align-items: center; color: var(--text);
+        }
+        ::selection { background: rgba(70,179,154,.18); }
+        header {
+            display: flex; align-items: center; gap: 10px; width: 100%; max-width: 860px;
+            font-size: 20px; font-weight: 600; letter-spacing: 6px; color: var(--text-strong); margin: 26px 0 22px;
+        }
+        header::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+        .account-btn {
+            margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #fff;
+            background: var(--accent); text-decoration: none; padding: 6px 16px; border-radius: 999px;
+            transition: all .25s ease;
+        }
+        .account-btn:hover { background: var(--accent-deep); transform: translateY(-1px); }
+        main {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 6px 24px rgba(60,110,95,.06);
+            padding: 36px 40px 32px; width: 100%; max-width: 860px; margin-bottom: 24px;
+            display: flex; flex-direction: column; height: min(78vh, 760px); min-height: 520px;
+        }
+        .back-btn {
+            display: inline-block; align-self: flex-start; color: var(--accent-deep); text-decoration: none;
+            font-size: 14px; margin-bottom: 14px; padding: 6px 14px; border-radius: 999px; transition: all .25s ease;
+        }
+        .back-btn:hover { color: #fff; background: var(--accent); }
+        .doc-title { font-size: 26px; color: var(--text-strong); font-weight: 700; text-align: center; letter-spacing: 2px; margin-bottom: 6px; }
+        .doc-subtitle { font-size: 13.5px; color: var(--text-sub); text-align: center; line-height: 1.7; margin-bottom: 14px; }
+        .divider { width: 48px; height: 1px; background: var(--border); margin: 0 auto 16px; }
+        .quick { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-bottom: 14px; }
+        .quick button {
+            font-size: 12px; font-family: inherit; padding: 5px 12px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;
+            transition: all .2s ease;
+        }
+        .quick button:hover { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
+        .chat {
+            flex: 1; min-height: 0; overflow-y: auto; padding: 16px 4px 8px;
+            display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth;
+        }
+        .chat::-webkit-scrollbar { width: 6px; }
+        .chat::-webkit-scrollbar-thumb { background: #d8e8e2; border-radius: 999px; }
+        .msg { display: flex; flex-direction: column; max-width: 82%; }
+        .msg.user { align-self: flex-end; align-items: flex-end; }
+        .msg.ai { align-self: flex-start; align-items: flex-start; }
+        .bubble {
+            padding: 10px 15px; border-radius: 14px; font-size: 14px; line-height: 1.75;
+            white-space: pre-wrap; word-break: break-word;
+        }
+        .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+        .msg.ai .bubble { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg .who { font-size: 11px; color: var(--text-sub); margin: 0 4px 4px; }
+        .typing { color: var(--text-sub) !important; }
+        .typing::after { content: "…"; animation: blink 1.2s steps(2, start) infinite; }
+        @keyframes blink { to { visibility: hidden; } }
+        .composer { display: flex; gap: 8px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+        .composer textarea {
+            flex: 1; min-height: 44px; max-height: 120px; resize: none; padding: 11px 15px;
+            font-size: 14px; font-family: inherit; line-height: 1.5; color: var(--text);
+            border: 1px solid var(--border); border-radius: 12px; outline: none; background: var(--bg);
+            transition: all .25s ease;
+        }
+        .composer textarea:focus { border-color: var(--accent); background: #fff; }
+        .btn {
+            font-size: 13px; font-family: inherit; padding: 0 18px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;
+            transition: all .2s ease;
+        }
+        .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-deep); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .btn.primary:hover:not(:disabled) { background: var(--accent-deep); border-color: var(--accent-deep); color: #fff; }
+        .btn:disabled { opacity: .55; cursor: not-allowed; }
+        .empty { text-align: center; color: var(--text-sub); font-size: 13.5px; margin-top: 40px; line-height: 1.8; }
+        footer { color: #a7b5b0; font-size: 12.5px; margin-top: auto; padding: 16px 0; letter-spacing: 1px; }
+        @media (max-width: 700px) {
+            body { padding: 16px 12px; }
+            header { font-size: 17px; letter-spacing: 4px; }
+            main { padding: 22px 16px 16px; height: 84vh; }
+            .doc-title { font-size: 22px; }
+            .msg { max-width: 92%; }
+            .composer { gap: 6px; }
+            .btn { padding: 0 12px; }
+        }
+    </style>
+    <style id="heaven-btn-style">
+        .heaven-btn {
+            position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
+            border: 1px solid rgba(70,179,154,.35); background: rgba(255,255,255,.94);
+            color: var(--accent-deep, #2e8a76); font-family: inherit; font-size: 13px; letter-spacing: .5px;
+            padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(60,110,95,.12);
+            cursor: pointer; backdrop-filter: blur(6px); transition: all .25s ease;
+        }
+        .heaven-btn:hover { background: var(--accent, #46b39a); color: #fff; transform: translateY(-2px); }
+        @media (max-width: 600px) { .heaven-btn { right: 14px; bottom: 14px; padding: 7px 12px; font-size: 12px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <span>AI 助手</span>
+        <a id="accountBtn" class="account-btn" href="login.html">个人中心</a>
+    </header>
+    <main>
+        <a href="users.html" class="back-btn">← 返回社区</a>
+        <h1 class="doc-title">有什么想问的？</h1>
+        <p class="doc-subtitle">询问本站功能、投稿方式、积分规则，或者随便聊聊</p>
+        <div class="divider"></div>
+        <div class="quick" id="quickBox">
+            <button type="button" data-q="这个网站有哪些功能？">这个网站有哪些功能？</button>
+            <button type="button" data-q="怎么投稿？审核通过有什么奖励？">怎么投稿？</button>
+            <button type="button" data-q="积分和等级怎么算？签到能得多少分？">积分和等级怎么算？</button>
+            <button type="button" data-q="怎么修改密码？">怎么修改密码？</button>
+        </div>
+        <div class="chat" id="chat">
+            <div class="empty" id="welcome">你好，我是本站的 AI 助手。<br>点上面的快捷问题，或直接输入想问的内容吧。</div>
+        </div>
+        <div class="composer">
+            <textarea id="input" rows="1" placeholder="输入问题，Enter 发送，Shift+Enter 换行" maxlength="1500"></textarea>
+            <button type="button" class="btn" id="clearBtn">清空</button>
+            <button type="button" class="btn primary" id="sendBtn">发送</button>
+        </div>
+    </main>
+    <footer>© 2026 Q 的网站</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const BASE = window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const KEY = window.Q_SUPABASE_ANON_KEY || "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+        const MSG = "未连接到服务器，请检查网络";
+        const sb = window.supabase ? supabase.createClient(BASE, KEY) : null;
+        const chat = document.getElementById("chat");
+        const input = document.getElementById("input");
+        const sendBtn = document.getElementById("sendBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        let history = [];
+        let busy = false;
+
+        async function initAccount() {
+            if (!sb) return;
+            const { data } = await sb.auth.getSession();
+            const user = data && data.session && data.session.user;
+            if (!user) return;
+            let label = user.email ? user.email.split("@")[0] : "个人中心";
+            const { data: pr } = await sb.from("profiles").select("nickname").eq("id", user.id).maybeSingle();
+            if (pr && pr.nickname) label = pr.nickname;
+            const btn = document.getElementById("accountBtn");
+            btn.textContent = label;
+            btn.title = "进入个人主页";
+        }
+
+        function scrollBottom() { chat.scrollTop = chat.scrollHeight; }
+
+        function addMsg(role, text, typing) {
+            const welcome = document.getElementById("welcome");
+            if (welcome) welcome.remove();
+            const wrap = document.createElement("div");
+            wrap.className = "msg " + (role === "user" ? "user" : "ai");
+            const who = document.createElement("div");
+            who.className = "who";
+            who.textContent = role === "user" ? "我" : "AI 助手";
+            const bubble = document.createElement("div");
+            bubble.className = "bubble" + (typing ? " typing" : "");
+            bubble.textContent = text || "";
+            wrap.appendChild(who);
+            wrap.appendChild(bubble);
+            chat.appendChild(wrap);
+            scrollBottom();
+            return bubble;
+        }
+
+        function setBusy(on) {
+            busy = on;
+            sendBtn.disabled = on;
+            input.disabled = on;
+        }
+
+        async function ask(question) {
+            const q = String(question || "").trim();
+            if (!q || busy) return;
+            setBusy(true);
+            input.value = "";
+            addMsg("user", q);
+            const bubble = addMsg("ai", "正在思考", true);
+            const payload = history.concat([{ role: "user", content: q }]);
+
+            try {
+                const res = await fetch(BASE.replace(/\/+$/, "") + "/functions/v1/ai", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "apikey": KEY,
+                        "Authorization": "Bearer " + KEY
+                    },
+                    body: JSON.stringify({ messages: payload })
+                });
+                if (!res.ok) throw new Error("bad status");
+
+                let answer = "";
+                if (res.body && res.body.getReader) {
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder("utf-8");
+                    let buf = "";
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        buf += decoder.decode(value, { stream: true });
+                        const lines = buf.split("\n");
+                        buf = lines.pop() || "";
+                        for (const line of lines) {
+                            const s = line.trim();
+                            if (!s.startsWith("data:")) continue;
+                            const data = s.slice(5).trim();
+                            if (!data || data === "[DONE]") continue;
+                            try {
+                                const j = JSON.parse(data);
+                                const delta = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+                                if (delta) {
+                                    answer += delta;
+                                    bubble.classList.remove("typing");
+                                    bubble.textContent = answer;
+                                    scrollBottom();
+                                }
+                            } catch (e) {}
+                        }
+                    }
+                } else {
+                    const j = await res.json();
+                    const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+                    answer = c || "";
+                }
+                if (!answer) throw new Error("empty answer");
+                bubble.classList.remove("typing");
+                bubble.textContent = answer;
+                history = payload.concat([{ role: "assistant", content: answer }]).slice(-12);
+            } catch (e) {
+                bubble.classList.remove("typing");
+                bubble.textContent = MSG;
+            } finally {
+                setBusy(false);
+                input.focus();
+            }
+        }
+
+        sendBtn.addEventListener("click", () => ask(input.value));
+        input.addEventListener("keydown", e => {
+            if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                ask(input.value);
+            }
+        });
+        input.addEventListener("input", () => {
+            input.style.height = "auto";
+            input.style.height = Math.min(120, input.scrollHeight) + "px";
+        });
+        clearBtn.addEventListener("click", () => {
+            if (busy) return;
+            history = [];
+            chat.innerHTML = '<div class="empty" id="welcome">你好，我是本站的 AI 助手。<br>点上面的快捷问题，或直接输入想问的内容吧。</div>';
+        });
+        document.querySelectorAll("#quickBox button").forEach(b => {
+            b.addEventListener("click", () => ask(b.getAttribute("data-q")));
+        });
+
+        initAccount();
+    </script>
+    <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+</body>
+</html>
