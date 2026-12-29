@@ -47,9 +47,10 @@
     </main>
     <footer>© 2026 Q 的网站</footer>
     <button type="button" class="heaven-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
+    <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-    const URL_="https://qaqaeijbozwtlvxgckaz.supabase.co", KEY="sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
+    const URL_=(window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co"), KEY="sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
     const MSG="未连接到服务器，请检查网络";
     const BUILTIN = {
         "1": { title: "共有知识与公共知识", author_name: "gaji" },
