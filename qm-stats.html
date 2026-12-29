@@ -134,9 +134,10 @@
     </main>
     <footer>© 2026 Q 的网站</footer>
 
+    <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const URL_ = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const URL_ = (window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co");
         const KEY_ = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
         const MSG = "未连接到服务器，请检查网络";
         const sb = window.supabase ? supabase.createClient(URL_, KEY_) : null;
