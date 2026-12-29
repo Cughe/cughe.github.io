@@ -141,9 +141,10 @@
     <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
 
     <script src="md.js"></script>
+    <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_URL = (window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co");
         const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
         const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
