@@ -309,9 +309,10 @@
     <div class="toast" id="toast"></div>
     <footer>© 2026 Q 的网站</footer>
 
+    <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_URL = (window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co");
         const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
         const BUCKET = "gallery";
         const MAX_PER_USER = 3;
