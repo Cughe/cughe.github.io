@@ -10,6 +10,7 @@
      /auth/v1/     登录鉴权
      /storage/v1/  图片库
      /realtime/v1/ 私信实时（需要 WebSocket 升级）
+     /functions/v1/ AI 助手
    ============================================================ */
 (function () {
     var OFFICIAL_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
