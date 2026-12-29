@@ -619,10 +619,11 @@
     <footer>© 2026 Q 的网站</footer>
 
     <!-- Supabase 官方 JS SDK -->
+    <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         // ========== 在这里填入你自己的 Supabase 项目信息 ==========
-        const SUPABASE_URL = "https://qaqaeijbozwtlvxgckaz.supabase.co";
+        const SUPABASE_URL = (window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co");
         const SUPABASE_ANON_KEY = "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
         // ==========================================================
 
