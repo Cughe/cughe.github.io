@@ -96,7 +96,7 @@ serve(async (req) => {
   }
 
   try {
-    const models = ["glm-4.7-flash", "glm-4-flash"];
+    const models = ["glm-4.7-flash", "glm-4-flash", "glm-4-flash-250414"];
     let upstream: Response | null = null;
     let lastStatus = 0;
     let lastDetail = "";
@@ -120,7 +120,7 @@ serve(async (req) => {
       lastStatus = r.status;
       lastDetail = (await r.text()).slice(0, 300);
       console.error("zhipu upstream failed", model, r.status, lastDetail);
-      if (r.status !== 404) break;
+      if (r.status !== 404 && r.status !== 429 && r.status !== 503) break;
     }
 
     if (!upstream || !upstream.body) {
