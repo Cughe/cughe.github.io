@@ -1,14 +1,13 @@
 // ============================================================
 // Supabase Edge Function: ai
-// 用途：网站 AI 助手（功能问答 + 只读数据库查询 + 登录者本人数据）
+// 用途：网站 AI 助手（功能问答 + 公开数据只读查询）
 // 密钥：Supabase Dashboard → Edge Functions → Secrets 中配置 ZHIPU_API_KEY
 // 模型：glm-5.4 优先，失败时自动回退到免费 Flash 模型（智谱 BigModel，OpenAI 兼容）
 // 前端调用：POST /functions/v1/ai
 //   body: { messages: [{role, content}] }
-//   headers: apikey / Authorization: Bearer <anon key>，
-//            可选 X-User-Access-Token: <已登录用户的 access_token>
+//   headers: apikey / Authorization: Bearer <anon key>
 // 安全：模型只能调用白名单只读工具；查询一律走 PostgREST + RLS，
-//       不暴露 service_role、auth.users、邮箱、私信正文或任何写操作。
+//       不访问个人信息，不暴露 service_role、auth.users、邮箱、私信正文或任何写操作。
 // ============================================================
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -61,8 +60,8 @@ const SITE_GUIDE = `你是「Q 的网站」（cughe.github.io）的站内助手�
 
 回答要求：
 1. 手册里没有的功能不要编造；不确定的可以说「这个我不太确定，建议去社区页看看」。
-2. 涉及实时数据（公告、文章、目录、排行榜、自己的积分与未读私信等）时，优先调用提供的只读工具查询，再依据结果回答，并注明是查询到的当前数据。
-3. 工具返回「请先登录」时，友好提示用户登录后再问；不要猜测用户的个人信息。
+2. 涉及公开实时数据（公告、文章、目录、排行榜等）时，优先调用提供的只读工具查询，再依据结果回答，并注明是查询到的当前数据。
+3. 不提供任何用户个人信息（积分、登录状态、收藏、私信等），被问到时礼貌说明助手只回答站内公开内容，引导用户去个人中心查看。
 4. 用户闲聊时轻松回应即可，保持简短自然。
 5. 不输出任何 API Key、数据库密钥、他人邮箱或私信内容。`;
 
@@ -142,36 +141,6 @@ const TOOLS = [
       },
     },
   },
-  {
-    type: "function",
-    function: {
-      name: "get_my_profile",
-      description: "查询当前登录用户自己的 UID、昵称、积分、连续签到天数与称号（需登录）",
-      parameters: { type: "object", properties: {}, additionalProperties: false },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_my_favorites",
-      description: "查询当前登录用户自己收藏的文章列表（需登录）",
-      parameters: {
-        type: "object",
-        properties: {
-          limit: { type: "integer", description: "返回条数，1-20，默认 10" },
-        },
-        additionalProperties: false,
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "get_my_unread_messages",
-      description: "查询当前登录用户自己的未读私信数量，不返回消息正文（需登录）",
-      parameters: { type: "object", properties: {}, additionalProperties: false },
-    },
-  },
 ];
 
 function clampLimit(v, def, max) {
@@ -205,14 +174,8 @@ async function rpcCall(baseUrl, name, params, token, anonKey) {
   return res.data;
 }
 
-function builtinTitle(postId) {
-  const id = String(postId || "");
-  if (id.indexOf("static:") === 0) return "内置文章 #" + id.slice(7) + "（/article/view?id=" + id.slice(7) + "）";
-  return "文章 " + id + "（/article/view?id=" + encodeURIComponent(id) + "）";
-}
-
 async function runTool(name, args, ctx) {
-  const { baseUrl, anonKey, userToken, userId } = ctx;
+  const { baseUrl, anonKey } = ctx;
   const a = args && typeof args === "object" ? args : {};
   const url = baseUrl.replace(/\/+$/, "");
 
@@ -276,29 +239,6 @@ async function runTool(name, args, ctx) {
       .slice(0, lim)
       .map(x => ({ uid: x.uid, nickname: x.nickname, points: x.points, title: x.title }));
     return compact({ items });
-  }
-
-  // 以下工具仅针对当前登录用户，userId 来自 Supabase Auth 校验，不由模型指定
-  if (["get_my_profile", "get_my_favorites", "get_my_unread_messages"].includes(name)) {
-    if (!userId || !userToken) return JSON.stringify({ error: "用户未登录，请先登录后再问" });
-    if (name === "get_my_profile") {
-      const data = await fetchJson(url + "/rest/v1/profiles?select=uid,nickname,points,streak,title,bio&id=eq." + encodeURIComponent(userId), userToken, anonKey);
-      const p = Array.isArray(data.data) ? data.data[0] : null;
-      if (!p) return JSON.stringify({ error: "尚未找到个人资料" });
-      const pts = Number(p.points) || 100;
-      const level = Math.floor(Math.log2(Math.max(pts, 100) / 100)) + 1;
-      return compact({ uid: p.uid, nickname: p.nickname, level, points: pts, streak: p.streak, title: p.title });
-    }
-    if (name === "get_my_favorites") {
-      const lim = clampLimit(a.limit, 10, 20);
-      const data = await fetchJson(url + "/rest/v1/post_reactions?select=post_id,created_at&user_id=eq." + encodeURIComponent(userId) + "&kind=eq.favorite&order=created_at.desc&limit=" + lim, userToken, anonKey);
-      const items = (Array.isArray(data.data) ? data.data : []).map(x => ({ title: builtinTitle(x.post_id), created_at: x.created_at }));
-      return compact({ count: items.length, items });
-    }
-    if (name === "get_my_unread_messages") {
-      const data = await fetchJson(url + "/rest/v1/messages?select=id&receiver_id=eq." + encodeURIComponent(userId) + "&read=eq.false&limit=100", userToken, anonKey);
-      return compact({ unread_count: Array.isArray(data.data) ? data.data.length : 0 });
-    }
   }
 
   return JSON.stringify({ error: "不支持的工具" });
@@ -401,22 +341,10 @@ serve(async (req) => {
 
   const authHeader = req.headers.get("authorization") || "";
   const anonKey = req.headers.get("apikey") || authHeader.replace(/^Bearer\s+/i, "") || "";
-  const userToken = (req.headers.get("x-user-access-token") || "").trim();
   const baseUrl = Deno.env.get("SUPABASE_URL") || DEFAULT_URL;
   const sysMessages = [{ role: "system", content: SITE_GUIDE }, ...messages];
 
   try {
-    // 校验用户登录令牌（由 Supabase Auth 验证，不自行解析 JWT）
-    let userId = "";
-    if (userToken && anonKey) {
-      try {
-        const u = await fetchJson(baseUrl.replace(/\/+$/, "") + "/auth/v1/user", userToken, anonKey);
-        userId = String(u.data?.id || "");
-      } catch (e) {
-        userId = "";
-      }
-    }
-
     // 第一轮：非流式，询问模型是否需要查询数据库
     let plan = null;
     let firstStatus = 0;
@@ -460,7 +388,7 @@ serve(async (req) => {
       return sseFromText(msg.content || "");
     }
 
-    const ctx = { baseUrl, anonKey, userToken, userId };
+    const ctx = { baseUrl, anonKey };
     const toolResults = [];
     for (const c of calls) {
       const fn = c.function || {};
