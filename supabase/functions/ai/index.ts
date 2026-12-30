@@ -429,7 +429,6 @@ serve(async (req) => {
         temperature: 0.3,
         max_tokens: 1024,
         tools: TOOLS,
-        tool_choice: "auto",
         messages: sysMessages,
       });
       if (r.ok) {
