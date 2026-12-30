@@ -44,11 +44,27 @@
         .brand-tag { font-size: 13px; color: var(--text-sub); letter-spacing: 4px; margin-bottom: 4px; }
         .brand-name { font-size: 26px; font-weight: 700; color: var(--text-strong); letter-spacing: 3px; }
 
+        /* ===== 问 AI ===== */
+        .ai-ask { display: flex; gap: 8px; margin: 20px 0 0; }
+        .ai-ask input {
+            flex: 1; min-width: 0; padding: 10px 16px; font-size: 13.5px; font-family: inherit;
+            color: var(--text); background: var(--bg); border: 1px solid var(--border);
+            border-radius: 999px; outline: none; transition: all .25s ease;
+        }
+        .ai-ask input:focus { border-color: var(--accent); background: var(--card); }
+        .ai-ask input::placeholder { color: var(--text-sub); }
+        .ai-ask button {
+            flex: 0 0 auto; padding: 0 18px; font-size: 13.5px; font-family: inherit; font-weight: 600;
+            color: #fff; background: var(--accent); border: 1px solid var(--accent);
+            border-radius: 999px; cursor: pointer; transition: all .25s ease;
+        }
+        .ai-ask button:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+
         /* ===== 主入口 ===== */
         .entry-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px; margin: 30px 0 8px; align-items: stretch;
+            gap: 12px; margin: 20px 0 8px; align-items: stretch;
         }
         .entry {
             display: flex; align-items: center; justify-content: center;
@@ -93,6 +109,7 @@
         @media (max-width: 600px) {
             body { padding: 14px 10px; }
             .win-body { padding: 24px 18px; }
+            .ai-ask button { padding: 0 14px; }
             .entry.big { font-size: 24px; padding: 20px 0; }
         }
     </style>
@@ -112,6 +129,11 @@
                 <div class="brand-tag">清醒 · 逻辑 · 真情</div>
                 <div class="brand-name">Q的网站</div>
             </div>
+
+            <form class="ai-ask" id="aiAskForm">
+                <input id="aiAskInput" type="text" placeholder="问 AI：本站有什么功能？怎么投稿？" maxlength="300" autocomplete="off">
+                <button type="submit">问 AI</button>
+            </form>
 
             <div class="entry-grid">
                 <a class="entry small" href="users.html">社区</a>
@@ -206,6 +228,13 @@
             const content = data && data[0] && data[0].content;
             box.innerHTML = content && content.trim() ? window.MD.render(content) : '<div class="muted">暂无说明</div>';
         }
+
+        // 首页问 AI：带到 AI 助手页并自动提问
+        document.getElementById("aiAskForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const q = document.getElementById("aiAskInput").value.trim();
+            location.href = "ai.html" + (q ? "?q=" + encodeURIComponent(q) : "");
+        });
 
         loadNotices();
         loadIntro();
