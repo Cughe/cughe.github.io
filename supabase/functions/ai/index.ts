@@ -76,8 +76,10 @@ serve(async (req) => {
   }
 
   let messages: unknown;
+  let diagnose = false;
   try {
     const body = await req.json();
+    diagnose = body?.diagnose === true;
     messages = body?.messages;
     if (!Array.isArray(messages) || messages.length === 0) throw new Error("empty");
     // 限制上下文长度，避免单次请求过大
@@ -94,23 +96,37 @@ serve(async (req) => {
   }
 
   try {
-    const upstream = await fetch("https://open.bigmodel.cn/api/paas/v4/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + key,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "glm-4.7-flash",
-        stream: true,
-        temperature: 0.6,
-        max_tokens: 800,
-        messages: [{ role: "system", content: SITE_GUIDE }, ...(messages as any[])],
-      }),
-    });
+    const models = ["glm-4.7-flash", "glm-4-flash"];
+    let upstream: Response | null = null;
+    let lastStatus = 0;
+    let lastDetail = "";
 
-    if (!upstream.ok || !upstream.body) {
-      return new Response(JSON.stringify({ error: ERR_MSG }), {
+    for (const model of models) {
+      const r = await fetch("https://open.bigmodel.cn/api/paas/v4/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          stream: true,
+          temperature: 0.6,
+          max_tokens: 800,
+          messages: [{ role: "system", content: SITE_GUIDE }, ...(messages as any[])],
+        }),
+      });
+      if (r.ok && r.body) { upstream = r; break; }
+      lastStatus = r.status;
+      lastDetail = (await r.text()).slice(0, 300);
+      console.error("zhipu upstream failed", model, r.status, lastDetail);
+      if (r.status !== 404) break;
+    }
+
+    if (!upstream || !upstream.body) {
+      return new Response(JSON.stringify(diagnose
+        ? { error: ERR_MSG, code: lastStatus, detail: lastDetail }
+        : { error: ERR_MSG, code: lastStatus }), {
         status: 502,
         headers: { ...CORS, "Content-Type": "application/json" },
       });
@@ -120,8 +136,11 @@ serve(async (req) => {
       status: 200,
       headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" },
     });
-  } catch {
-    return new Response(JSON.stringify({ error: ERR_MSG }), {
+  } catch (e) {
+    console.error("zhipu fetch error", String(e));
+    return new Response(JSON.stringify(diagnose
+      ? { error: ERR_MSG, code: 0, detail: String(e).slice(0, 300) }
+      : { error: ERR_MSG }), {
       status: 502,
       headers: { ...CORS, "Content-Type": "application/json" },
     });
