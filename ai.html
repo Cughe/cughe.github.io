@@ -68,7 +68,44 @@
             white-space: pre-wrap; word-break: break-word;
         }
         .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
-        .msg.ai .bubble { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg.ai .bubble {
+            background: var(--bg); color: var(--text); border: 1px solid var(--border);
+            border-bottom-left-radius: 4px; white-space: normal;
+        }
+        .msg.ai .bubble > :first-child { margin-top: 0; }
+        .msg.ai .bubble > :last-child { margin-bottom: 0; }
+        .msg.ai .bubble p { margin: 0 0 8px; }
+        .msg.ai .bubble h1, .msg.ai .bubble h2, .msg.ai .bubble h3,
+        .msg.ai .bubble h4, .msg.ai .bubble h5, .msg.ai .bubble h6 {
+            font-size: 15px; font-weight: 700; color: var(--text-strong); margin: 12px 0 6px; line-height: 1.5;
+        }
+        .msg.ai .bubble ul, .msg.ai .bubble ol { margin: 6px 0 8px; padding-left: 20px; }
+        .msg.ai .bubble li { margin: 3px 0; }
+        .msg.ai .bubble blockquote {
+            margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent);
+            background: var(--accent-soft); border-radius: 0 8px 8px 0; color: var(--text);
+        }
+        .msg.ai .bubble blockquote p:last-child { margin-bottom: 0; }
+        .msg.ai .bubble code {
+            font-family: Consolas, "Courier New", monospace; font-size: 12.5px;
+            background: var(--accent-soft); color: var(--accent-deep); padding: 1px 5px; border-radius: 5px;
+        }
+        .msg.ai .bubble pre {
+            margin: 8px 0; padding: 12px 14px; background: #eef4f1;
+            border: 1px solid var(--border); border-radius: 10px; overflow-x: auto;
+        }
+        .msg.ai .bubble pre code {
+            background: none; padding: 0; color: var(--text); font-size: 12.5px;
+            line-height: 1.6; white-space: pre;
+        }
+        .msg.ai .bubble a { color: var(--accent-deep); text-decoration: underline; }
+        .msg.ai .bubble hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+        .msg.ai .bubble .md-table { overflow-x: auto; margin: 8px 0; }
+        .msg.ai .bubble table { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+        .msg.ai .bubble th, .msg.ai .bubble td {
+            border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top;
+        }
+        .msg.ai .bubble th { background: var(--accent-soft); color: var(--text-strong); font-weight: 600; }
         .msg .who { font-size: 11px; color: var(--text-sub); margin: 0 4px 4px; }
         .typing { color: var(--text-sub) !important; }
         .typing::after { content: "…"; animation: blink 1.2s steps(2, start) infinite; }
@@ -142,6 +179,7 @@
     <footer>© 2026 Q 的网站</footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="md.js"></script>
     <script>
         const BASE = window.Q_SUPABASE_URL || "https://qaqaeijbozwtlvxgckaz.supabase.co";
         const KEY = window.Q_SUPABASE_ANON_KEY || "sb_publishable_rzCtAhhsB6--u_0U0lNE4w_BgDGUApS";
@@ -169,6 +207,36 @@
 
         function scrollBottom() { chat.scrollTop = chat.scrollHeight; }
 
+        function escapeHtml(s) {
+            return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
+            }[c]));
+        }
+
+        function renderMd(el, text) {
+            el.innerHTML = window.MD ? MD.render(text || "") : escapeHtml(text);
+            el.querySelectorAll("a").forEach(a => {
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+            });
+        }
+
+        let renderTimer = null, renderTarget = null, renderText = "";
+        function clearRender() {
+            if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+            renderTarget = null; renderText = "";
+        }
+        function renderNow() {
+            if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+            if (!renderTarget) return;
+            renderMd(renderTarget, renderText);
+            scrollBottom();
+        }
+        function scheduleRender(el, text) {
+            renderTarget = el; renderText = text;
+            if (!renderTimer) renderTimer = setTimeout(renderNow, 50);
+        }
+
         function addMsg(role, text, typing) {
             const welcome = document.getElementById("welcome");
             if (welcome) welcome.remove();
@@ -179,7 +247,8 @@
             who.textContent = role === "user" ? "我" : "AI 助手";
             const bubble = document.createElement("div");
             bubble.className = "bubble" + (typing ? " typing" : "");
-            bubble.textContent = text || "";
+            if (role === "ai" && !typing) renderMd(bubble, text || "");
+            else bubble.textContent = text || "";
             wrap.appendChild(who);
             wrap.appendChild(bubble);
             chat.appendChild(wrap);
@@ -236,8 +305,7 @@
                                 if (delta) {
                                     answer += delta;
                                     bubble.classList.remove("typing");
-                                    bubble.textContent = answer;
-                                    scrollBottom();
+                                    scheduleRender(bubble, answer);
                                 }
                             } catch (e) {}
                         }
@@ -249,9 +317,12 @@
                 }
                 if (!answer) throw new Error("empty answer");
                 bubble.classList.remove("typing");
-                bubble.textContent = answer;
+                clearRender();
+                renderMd(bubble, answer);
+                scrollBottom();
                 history = payload.concat([{ role: "assistant", content: answer }]).slice(-12);
             } catch (e) {
+                clearRender();
                 bubble.classList.remove("typing");
                 bubble.textContent = MSG;
             } finally {
