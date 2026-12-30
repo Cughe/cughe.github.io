@@ -191,10 +191,15 @@
         const clearBtn = document.getElementById("clearBtn");
         let history = [];
         let busy = false;
+        let userAccessToken = "";
 
         async function initAccount() {
             if (!sb) return;
             const { data } = await sb.auth.getSession();
+            userAccessToken = (data && data.session && data.session.access_token) || "";
+            sb.auth.onAuthStateChange((_evt, session) => {
+                userAccessToken = (session && session.access_token) || "";
+            });
             const user = data && data.session && data.session.user;
             if (!user) return;
             let label = user.email ? user.email.split("@")[0] : "个人中心";
@@ -277,7 +282,8 @@
                     headers: {
                         "Content-Type": "application/json",
                         "apikey": KEY,
-                        "Authorization": "Bearer " + KEY
+                        "Authorization": "Bearer " + KEY,
+                        "X-User-Access-Token": userAccessToken
                     },
                     body: JSON.stringify({ messages: payload })
                 });
