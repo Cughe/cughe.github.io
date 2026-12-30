@@ -352,6 +352,10 @@
         });
 
         initAccount();
+
+        // 支持从首页提问框带问题跳转
+        const qParam = new URLSearchParams(location.search).get("q");
+        if (qParam && qParam.trim()) ask(qParam.trim());
     </script>
     <button type="button" class="heaven-btn" aria-label="返回顶部" onclick="window.scrollTo({top:0,behavior:'smooth'})">去天堂</button>
 </body>
