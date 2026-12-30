@@ -2,7 +2,7 @@
 // Supabase Edge Function: ai
 // 用途：网站 AI 助手（提问网站功能、聊天）
 // 密钥：在 Supabase Dashboard → Edge Functions → Secrets 中配置 ZHIPU_API_KEY
-// 模型：glm-4.7-flash（智谱 BigModel 永久免费，OpenAI 兼容）
+// 模型：glm-5.4 优先，失败时自动回退到免费 Flash 模型（智谱 BigModel，OpenAI 兼容）
 // 前端调用：POST /functions/v1/ai ，body: { messages: [{role, content}] }
 // ============================================================
 
@@ -96,7 +96,7 @@ serve(async (req) => {
   }
 
   try {
-    const models = ["glm-4.7-flash", "glm-4-flash", "glm-4-flash-250414"];
+    const models = ["glm-5.4", "glm-4.7-flash", "glm-4-flash", "glm-4-flash-250414"];
     let upstream: Response | null = null;
     let lastStatus = 0;
     let lastDetail = "";
@@ -112,7 +112,7 @@ serve(async (req) => {
           model,
           stream: true,
           temperature: 0.6,
-          max_tokens: 800,
+          max_tokens: 2048,
           messages: [{ role: "system", content: SITE_GUIDE }, ...(messages as any[])],
         }),
       });
@@ -120,7 +120,7 @@ serve(async (req) => {
       lastStatus = r.status;
       lastDetail = (await r.text()).slice(0, 300);
       console.error("zhipu upstream failed", model, r.status, lastDetail);
-      if (r.status !== 404 && r.status !== 429 && r.status !== 503) break;
+      if (r.status !== 404 && r.status !== 402 && r.status !== 429 && r.status !== 503) break;
     }
 
     if (!upstream || !upstream.body) {
