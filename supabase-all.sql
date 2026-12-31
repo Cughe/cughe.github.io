@@ -1973,4 +1973,54 @@ $$;
 
 grant execute on function public.delete_post_comment(uuid) to authenticated;
 
+-- ########## AI 彩蛋：输入 template 奖励 500 积分（每人最多一次） ##########
+create table if not exists public.ai_egg_claims (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  awarded_at timestamptz not null default now(),
+  points int not null default 500
+);
+
+alter table public.ai_egg_claims enable row level security;
+
+drop policy if exists ai_egg_claims_select_own on public.ai_egg_claims;
+create policy ai_egg_claims_select_own on public.ai_egg_claims
+  for select using (auth.uid() = user_id);
+
+create or replace function public.claim_template_bonus()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_new boolean;
+begin
+  if v_uid is null then raise exception '请先登录'; end if;
+
+  insert into public.ai_egg_claims (user_id, points)
+  values (v_uid, 500)
+  on conflict (user_id) do nothing
+  returning true into v_new;
+
+  if not coalesce(v_new, false) then
+    return jsonb_build_object('ok', false, 'message', '这个彩蛋已经领取过了');
+  end if;
+
+  update public.profiles
+  set points = least(coalesce(points, 0) + 500, 2147483647)
+  where id = v_uid;
+
+  if not found then
+    delete from public.ai_egg_claims where user_id = v_uid;
+    raise exception '用户资料不存在';
+  end if;
+
+  return jsonb_build_object('ok', true, 'points', 500, 'message', '彩蛋触发！已加 500 积分');
+end;
+$$;
+
+revoke all on function public.claim_template_bonus() from public, anon;
+grant execute on function public.claim_template_bonus() to authenticated;
+
 notify pgrst, 'reload schema';
