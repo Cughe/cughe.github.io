@@ -14,7 +14,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-user-access-token",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -43,8 +43,8 @@ const SITE_GUIDE = `你是「Q 的网站」（cughe.github.io）的站内助手�
 - 私信与全服频道（message.html）：用户之间互发私信、全服聊天；输入 @uid 可提及并跳转到对应 UID 的主页。
 - 图片库（gallery.html）：每人最多上传 3 张图片，上传时自动压缩为 WebP（GIF 保持原样），可用链接分享。
 - 用户目录与等级排行（users.html）：搜索 UID / 昵称 / 邮箱，查看等级、积分、称号；昵称后以金色胶囊显示称号，另有社区功能一览与文件下载。
-- 皮蛋大集目录（qm.html）：在线索引、搜索、下载 qmdata.txt；仅获「目录编辑」授权者可增改删。
-- 目录统计（qm-stats.html）：按 Qr 署名次数展示柱状图与饼状图，点击可回到目录筛选。
+- 皮蛋大集目录（qm.html）：在线索引、搜索、下载 qmdata.txt；仅获「目录编辑」授权者可增改删。目录里的作者字段（authors）即作品作者 / Qr 署名，一条目录记录算一篇作品。
+- 目录统计（qm-stats.html）：按作者 / Qr 署名次数（即作品数量）展示柱状图与饼状图，点击可回到目录筛选。「哪个作者文章最多」「谁的作品最多」「署名最多的 Qr」都是同一个问题，答案来自同一份统计。
 - AI 助手（ai.html）：即当前页面。
 
 【个人与成长】
@@ -60,7 +60,7 @@ const SITE_GUIDE = `你是「Q 的网站」（cughe.github.io）的站内助手�
 
 回答要求：
 1. 手册里没有的功能不要编造；不确定的可以说「这个我不太确定，建议去社区页看看」。
-2. 涉及公开实时数据（公告、文章、目录、排行榜等）时，优先调用提供的只读工具查询，再依据结果回答，并注明是查询到的当前数据。
+2. 涉及公开实时数据（公告、文章、目录、排行榜等）时，优先调用提供的只读工具查询，再依据结果回答，并注明是查询到的当前数据。特别是问「哪个作者文章最多 / 作品最多 / 署名最多」时，必须调用 get_qm_stats，直接按 top_qr 第一名给出作者名与数量，不要回答「无法查询」或让用户自己去看。
 3. 不提供任何用户个人信息（积分、登录状态、收藏、私信等），被问到时礼貌说明助手只回答站内公开内容，引导用户去个人中心查看。
 4. 用户闲聊时轻松回应即可，保持简短自然。
 5. 不输出任何 API Key、数据库密钥、他人邮箱或私信内容。`;
@@ -107,7 +107,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_qm_stats",
-      description: "获取皮蛋大集目录的条目总数、Qr 数量、署名次数及署名最多的 Qr",
+      description: "获取皮蛋大集目录的条目总数、作者（Qr）数量、各作者作品 / 署名数量，以及作品最多的作者排行（top_qr）。用于回答『哪个作者文章最多』『谁的作品最多』『署名最多的 Qr 是谁』等问题",
       parameters: { type: "object", properties: {}, additionalProperties: false },
     },
   },
@@ -219,7 +219,13 @@ async function runTool(name, args, ctx) {
         signs++;
       }));
       const top = [...map.entries()].sort((x, y) => y[1] - x[1] || String(x[0]).localeCompare(String(y[0]), "zh-CN")).slice(0, 10);
-      return compact({ total_entries: rows.length, qr_count: map.size, total_signatures: signs, top_qr: top });
+      return compact({
+        total_entries: rows.length,
+        author_count: map.size,
+        total_works: signs,
+        note: "top_qr 即按作品 / 文章数量从多到少排列的作者（Qr）列表，第一名就是文章最多的作者",
+        top_qr: top,
+      });
     }
     const kw = String(a.keyword || "").trim().toLowerCase();
     if (!kw) return JSON.stringify({ items: [], note: "关键词为空" });
