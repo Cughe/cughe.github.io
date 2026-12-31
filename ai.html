@@ -268,8 +268,37 @@
             setBusy(true);
             input.value = "";
             addMsg("user", q);
-            const bubble = addMsg("ai", "正在思考", true);
             const payload = history.concat([{ role: "user", content: q }]);
+
+            // 彩蛋：输入 template 奖励 500 积分，每人最多一次（由数据库函数保证）
+            if (q.toLowerCase() === "template") {
+                const eggBubble = addMsg("ai", "正在领取彩蛋", true);
+                let reply = MSG;
+                try {
+                    if (!sb) throw new Error("no client");
+                    const { data: sessionData } = await sb.auth.getSession();
+                    if (!sessionData || !sessionData.session) {
+                        reply = "这个彩蛋需要先登录账号，登录后输入 template 即可领取 500 积分（每人限一次）。";
+                    } else {
+                        const { data, error } = await sb.rpc("claim_template_bonus");
+                        if (error) throw error;
+                        reply = (data && data.ok)
+                            ? "**彩蛋触发！** 已为你加上 **500 积分**（每人限一次），可到成长中心查看等级变化。"
+                            : "这个彩蛋你已经领取过啦，每人限一次。";
+                    }
+                } catch (e) {
+                    reply = MSG;
+                }
+                eggBubble.classList.remove("typing");
+                renderMd(eggBubble, reply);
+                history = payload.concat([{ role: "assistant", content: reply }]).slice(-12);
+                scrollBottom();
+                setBusy(false);
+                input.focus();
+                return;
+            }
+
+            const bubble = addMsg("ai", "正在思考", true);
 
             try {
                 const res = await fetch(BASE.replace(/\/+$/, "") + "/functions/v1/ai", {
